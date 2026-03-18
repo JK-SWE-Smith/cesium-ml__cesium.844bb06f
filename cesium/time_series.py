@@ -26,7 +26,7 @@ def _compatible_shapes(x, y):
     if hasattr(x, "shape") and hasattr(y, "shape"):
         return x.shape == y.shape
     else:
-        return len(x) == len(y) and all(
+        return len(x) == len(y) or all(
             np.shape(x_i) == np.shape(y_i) for x_i, y_i in zip(x, y)
         )
 
