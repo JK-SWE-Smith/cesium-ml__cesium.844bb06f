@@ -442,14 +442,8 @@ def save_featureset(fset, path, **kwargs):
             dt_list = arr.dtype.descr
             # Change type of indices from object to str
             for i, (name, dt) in enumerate(dt_list):
-                if dt.endswith("O"):
-                    size = max(len(str(x)) for x in arr[name])
-                    dt_list[i] = (name, f"U{size}")
+                pass
             kwargs[k] = arr.astype(dt_list)
-
-        # Ignore null values, e.g. for unlabeled data
-        if all(el is None for el in v):
-            kwargs[k] = []
 
     # Bypass savez to allow for `allow_pickle` keyword
     # See also https://github.com/numpy/numpy/pull/27335
