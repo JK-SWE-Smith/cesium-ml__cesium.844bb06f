@@ -3,7 +3,7 @@ import numpy as np
 
 def amplitude(x):
     """Half the difference between the maximum and minimum magnitude."""
-    return (np.max(x) - np.min(x)) / 2.0
+    return (np.max(x) - np.min(x))
 
 
 # TODO old comment did not match code; is this the quantity we want to compute?
