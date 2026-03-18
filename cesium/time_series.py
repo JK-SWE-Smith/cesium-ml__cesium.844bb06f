@@ -259,25 +259,35 @@ class TimeSeries:
 
     def sort(self):
         """Sort times, measurements, and errors by time."""
-        if _ndim(self.time) == 1:
-            inds = np.argsort(self.time)
-            self.time = self.time[inds]
-            if _ndim(self.measurement) == 1:
-                self.measurement = self.measurement[inds]
+        if isinstance(self.time, np.ndarray) and self.time.ndim == 1:
+            # 1D time array
+            if isinstance(self.measurement, np.ndarray) and self.measurement.ndim == 1:
+                # 1D measurement - sort all by time
+                sort_idx = np.argsort(self.time)
+                self.time = self.time[sort_idx]
+                self.measurement = self.measurement[sort_idx]
+                self.error = self.error[sort_idx]
             else:
-                for i in range(len(self.measurement)):
-                    self.measurement[i] = self.measurement[i][inds]
-            if _ndim(self.error) == 1:
-                self.error = self.error[inds]
-            else:
-                for i in range(len(self.error)):
-                    self.error[i] = self.error[i][inds]
-        else:  # if time is 2d, so are measurement and error
+                # 2D measurement - sort each column independently
+                for i in range(self.measurement.shape[1]):
+                    sort_idx = np.argsort(self.time)
+                    self.time[:, i] = self.time[sort_idx, i]
+                    self.measurement[:, i] = self.measurement[sort_idx, i]
+                    self.error[:, i] = self.error[sort_idx, i]
+        elif isinstance(self.time, np.ndarray) and self.time.ndim == 2:
+            # 2D time array - sort each row independently
+            for i in range(self.time.shape[0]):
+                sort_idx = np.argsort(self.time[i])
+                self.time[i] = self.time[i][sort_idx]
+                self.measurement[i] = self.measurement[i][sort_idx]
+                self.error[i] = self.error[i][sort_idx]
+        else:
+            # List of arrays (ragged) - sort each channel independently
             for i in range(len(self.time)):
-                inds = np.argsort(self.time[i])
-                self.time[i] = self.time[i][inds]
-                self.measurement[i] = self.measurement[i][inds]
-                self.error[i] = self.error[i][inds]
+                sort_idx = np.argsort(self.time[i])
+                self.time[i] = self.time[i][sort_idx]
+                self.measurement[i] = self.measurement[i][sort_idx]
+                self.error[i] = self.error[i][sort_idx]
 
     def save(self, path=None):
         """Store TimeSeries object as a single .npz file.
