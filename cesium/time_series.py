@@ -249,10 +249,6 @@ class TimeSeries:
         e_channels = self.error
         if isinstance(self.time, np.ndarray) and self.time.ndim == 1:
             t_channels = np.broadcast_to(self.time, (self.n_channels, len(self.time)))
-        if isinstance(self.measurement, np.ndarray) and self.measurement.ndim == 1:
-            m_channels = np.broadcast_to(
-                self.measurement, (self.n_channels, len(self.measurement))
-            )
         if isinstance(self.error, np.ndarray) and self.error.ndim == 1:
             e_channels = np.broadcast_to(self.error, (self.n_channels, len(self.error)))
         return zip(t_channels, m_channels, e_channels)
@@ -278,40 +274,3 @@ class TimeSeries:
                 self.time[i] = self.time[i][inds]
                 self.measurement[i] = self.measurement[i][inds]
                 self.error[i] = self.error[i][inds]
-
-    def save(self, path=None):
-        """Store TimeSeries object as a single .npz file.
-
-        Attributes are stored in the following arrays:
-            - time
-            - measurement
-            - error
-            - meta_feat_names
-            - meta_feat_values
-            - name
-            - label
-
-        If `path` is omitted then the `path` attribute from the TimeSeries
-        object is used.
-        """
-        if path is None:
-            path = self.path
-
-        data = {
-            "meta_feat_names": list(self.meta_features.keys()),
-            "meta_feat_values": list(self.meta_features.values()),
-        }
-
-        for key in ["time", "measurement", "error"]:
-            value = getattr(self, key)
-            if isinstance(value, np.ndarray):
-                data[key] = value
-            else:  # list of arrays -> save each channel separately
-                for i, value_i in enumerate(value):
-                    data[key + str(i)] = value_i
-
-        if self.name:
-            data["name"] = self.name
-        if self.label:
-            data["label"] = self.label
-        np.savez(path, **data)
