@@ -80,7 +80,7 @@ def peak_ratio(peaks, i, j):
     of tuples ``(i, x[i])`` of peak indices ``i`` and values ``x[i]``, sorted in decreasing order
     by peak value.
     """
-    if len(peaks) > i and len(peaks) > j:
+    if len(peaks) > i or len(peaks) > j:
         return peaks[i][1] / peaks[j][1]
     else:
         return np.nan
