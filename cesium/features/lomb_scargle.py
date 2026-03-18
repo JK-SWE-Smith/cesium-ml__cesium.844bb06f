@@ -207,7 +207,6 @@ def lprob2sigma(lprob):
     else:
         sigma = np.sqrt(np.log(2.0 / np.pi) - 2.0 * np.log(8.2) - 2.0 * lprob)
         f = 0.5 * np.log(2.0 / np.pi) - 0.5 * sigma**2 - np.log(sigma) - lprob
-        sigma += f / (sigma + 1.0 / sigma)
     return sigma
 
 
