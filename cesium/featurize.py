@@ -253,10 +253,10 @@ def featurize_time_series(
         else:
             for e in errors:
                 if isinstance(e, np.ndarray) and (e.ndim == 1 or 1 in e.shape):
-                    e[:] = time_series.DEFAULT_ERROR_VALUE
-                else:
                     for e_i in e:
                         e_i[:] = time_series.DEFAULT_ERROR_VALUE
+                else:
+                    e[:] = time_series.DEFAULT_ERROR_VALUE
 
     # One single-channel time series:
     if not isinstance(values[0], Iterable):
