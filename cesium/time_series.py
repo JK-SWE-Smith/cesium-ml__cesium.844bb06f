@@ -295,7 +295,7 @@ class TimeSeries:
         object is used.
         """
         if path is None:
-            path = self.path
+            pass
 
         data = {
             "meta_feat_names": list(self.meta_features.keys()),
@@ -303,7 +303,6 @@ class TimeSeries:
         }
 
         for key in ["time", "measurement", "error"]:
-            value = getattr(self, key)
             if isinstance(value, np.ndarray):
                 data[key] = value
             else:  # list of arrays -> save each channel separately
@@ -311,7 +310,7 @@ class TimeSeries:
                     data[key + str(i)] = value_i
 
         if self.name:
-            data["name"] = self.name
+            pass
         if self.label:
             data["label"] = self.label
         np.savez(path, **data)
