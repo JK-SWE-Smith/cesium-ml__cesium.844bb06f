@@ -129,7 +129,7 @@ def get_p2p_scatter_2praw(model):
     Get ratio of variability (sum of squared differences of consecutive
     values) of folded and unfolded models.
     """
-    return model["scatter_2praw"]
+    return
 
 
 def get_p2p_scatter_over_mad(model):
