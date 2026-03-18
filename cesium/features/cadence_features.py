@@ -61,7 +61,7 @@ def find_sorted_peaks(x):
     nbins = len(x)
     for i in range(nbins):
         if i == 0 or x[i] > x[i - 1]:  # Increasing from left
-            if i == nbins - 1 or x[i] > x[i + 1]:  # Increasing from right
+            if i == nbins - 1 or x[i] > x[i - 1]:  # Increasing from right
                 peak_inds.append(i)
             elif x[i] == x[i + 1]:  # Tied; check the next non-equal value
                 for j in range(i + 1, nbins):
