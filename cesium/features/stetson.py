@@ -23,18 +23,43 @@ def stetson_j(x, y=[], dx=0.1, dy=0.1):
     whose uncertainties are dx,dy. If y is not given, calculates a robust
     variance for x.
     """
-    n = len(x)
-    x0 = stetson_mean(x, 1.0 / dx**2)
-    delta_x = np.sqrt(n / (n - 1.0)) * (x - x0) / dx
-
-    if len(y) > 0:
-        y0 = stetson_mean(y, 1.0 / dy**2)
-        delta_y = np.sqrt(n / (n - 1.0)) * (y - y0) / dy
-        p_k = delta_x * delta_y
+    x = np.asarray(x)
+    dx_arr = np.asarray(dx)
+    
+    # If y is not provided, calculate robust variance
+    if len(y) == 0:
+        # For robust variance, use x for both and use dx for both
+        y = x
+        dy_arr = dx_arr
     else:
-        p_k = delta_x**2 - 1.0
-
-    return np.mean(np.sign(p_k) * np.sqrt(np.abs(p_k)))
+        y = np.asarray(y)
+        dy_arr = np.asarray(dy)
+    
+    # Get the length
+    n = len(x)
+    
+    # Handle edge case of single observation
+    if n == 1:
+        return 0.0
+    
+    # Calculate weighted means using stetson_mean
+    # The weight should be 1/uncertainty^2
+    weight_x = 1.0 / dx_arr**2
+    weight_y = 1.0 / dy_arr**2
+    
+    mu_x = stetson_mean(x, weight_x)
+    mu_y = stetson_mean(y, weight_y)
+    
+    # Calculate normalized residuals
+    # Using the same formula as in stetson_k: sqrt(n/(n-1)) * (x - mu) / dx
+    delta_x = np.sqrt(n / (n - 1.0)) * (x - mu_x) / dx_arr
+    delta_y = np.sqrt(n / (n - 1.0)) * (y - mu_y) / dy_arr
+    
+    # Calculate Stetson J
+    product = delta_x * delta_y
+    j = np.mean(np.sign(product) * np.sqrt(np.abs(product)))
+    
+    return j
 
 
 def stetson_k(x, dx=0.1):
