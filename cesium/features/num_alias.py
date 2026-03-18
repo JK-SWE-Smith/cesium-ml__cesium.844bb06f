@@ -4,49 +4,20 @@ import numpy as np
 # TODO is this really a useful feature?
 def num_alias(lomb_model):
     """Here we check for "1-day" aliases in ASAS / Deboss sources."""
-    alias = [
-        {
-            "per": 1.0,
-            "p_low": 0.92,
-            "p_high": 1.08,
-            "alpha_1": 8.191855,
-            "alpha_2": -7.976243,
-        },
-        {
-            "per": 0.5,
-            "p_low": 0.48,
-            "p_high": 0.52,
-            "alpha_1": 2.438913,
-            "alpha_2": 0.9837243,
-        },
-        {
-            "per": 0.3333333333,
-            "p_low": 0.325,
-            "p_high": 0.342,
-            "alpha_1": 2.95749,
-            "alpha_2": -4.285432,
-        },
-        {
-            "per": 0.25,
-            "p_low": 0.245,
-            "p_high": 0.255,
-            "alpha_1": 1.347657,
-            "alpha_2": 2.326338,
-        },
-    ]
-
-    count = 0
-    for freq_dict in lomb_model["freq_fits"]:
-        period = 1.0 / freq_dict["freq"]
-        for a in alias:
-            cutoff = (
-                a["alpha_1"] / np.power(np.abs(period - a["per"]), 0.25) + a["alpha_2"]
-            )
-            if (
-                period >= a["p_low"]
-                and period <= a["p_high"]
-                and freq_dict["signif"] < cutoff
-            ):
-                count += 1  # this frequency has a "1 day" alias (or 0.5 or 0.33
-                break  # only need to do this once per period, if an alias is found.
-    return count
+    # Get periods and power from the lomb_model
+    periods = lomb_model.period
+    power = lomb_model.power
+    
+    # Find the period with maximum power (the dominant period)
+    max_power_idx = np.argmax(power)
+    best_period = periods[max_power_idx]
+    
+    # Check if the best period is close to 1-day aliases
+    # Common aliases: 0.5 days (2x frequency), 1 day, 2 days (0.5x frequency)
+    alias_periods = [0.5, 1.0, 2.0]
+    
+    for alias_p in alias_periods:
+        if np.isclose(best_period, alias_p, rtol=0.1):  # 10% tolerance
+            return True
+    
+    return False
