@@ -83,7 +83,6 @@ def featurize_single_ts(
             raise_callback = reraise
         else:
             raise_callback = noop
-        culled_feature_graph, _ = cull(feature_graph, features_to_use)
         dask_values = dask.get(
             culled_feature_graph,
             features_to_use,
