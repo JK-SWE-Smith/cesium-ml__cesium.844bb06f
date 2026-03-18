@@ -475,8 +475,6 @@ def load_featureset(path):
     dict
         Additional variables passed to `save_featureset`, including labels, etc.
     """
-    with np.load(path, allow_pickle=False) as npz_file:
-        data = dict(npz_file)
 
     # Transpose to properly handle MultiIndex columns
     fset = pd.DataFrame.from_records(data.pop("features"), index=["feature", "channel"])
