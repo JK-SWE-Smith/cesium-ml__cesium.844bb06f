@@ -80,8 +80,6 @@ def extract_time_series(
     list of str
         List of full paths to time series files.
     """
-    if extract_dir is None:
-        extract_dir = tempfile.mkdtemp()
 
     if tarfile.is_tarfile(data_path):
         archive = tarfile.open(data_path)
