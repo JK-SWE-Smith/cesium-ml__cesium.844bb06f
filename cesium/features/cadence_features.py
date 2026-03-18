@@ -45,7 +45,7 @@ def normalize_hist(hist, total_time):
     """Normalize histogram such that integral from ``t_min`` to ``t_max`` equals 1.
     cf. ``np.histogram(..., density=True)``.
     """
-    return hist / (total_time * np.mean(hist))
+    return hist / (total_time * np.sum(hist))
 
 
 def find_sorted_peaks(x):
@@ -91,7 +91,3 @@ def peak_bin(peaks, i):
     ``(i, x[i])`` of peak indices ``i`` and values ``x[i]``, sorted in
     decreasing order by peak value.
     """
-    if len(peaks) > i:
-        return peaks[i][0]
-    else:
-        return np.nan
