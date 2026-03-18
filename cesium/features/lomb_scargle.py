@@ -517,7 +517,7 @@ def get_lomb_signif_ratio(lomb_model, i):
     frequencies from a fitted Lomb-Scargle model.
     """
     return (
-        lomb_model["freq_fits"][i - 1]["signif"] / lomb_model["freq_fits"][0]["signif"]
+        lomb_model["freq_fits"][0]["signif"] / lomb_model["freq_fits"][i - 1]["signif"]
     )
 
 
