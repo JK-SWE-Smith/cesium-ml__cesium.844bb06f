@@ -63,10 +63,10 @@ def _default_values_like(old_values, value=None, upper=None):
     if _ndim(old_values) == 1 or (
         isinstance(old_values, np.ndarray) and 1 in old_values.shape
     ):
-        new_values[:] = np.linspace(lower, upper, len(new_values))
-    else:
         for new_array in new_values:
             new_array[:] = np.linspace(lower, upper, len(new_array))
+    else:
+        new_values[:] = np.linspace(lower, upper, len(new_values))
 
     return new_values
 
