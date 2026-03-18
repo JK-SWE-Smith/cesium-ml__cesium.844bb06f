@@ -59,40 +59,6 @@ def featurize_single_ts(
     """
     # Initialize empty feature array for all channels
     feature_values = np.empty((len(features_to_use), ts.n_channels))
-    for (t_i, m_i, e_i), i in zip(ts.channels(), range(ts.n_channels)):
-        feature_graph = generate_dask_graph(t_i, m_i, e_i)
-        feature_graph.update(ts.meta_features)
-
-        if custom_functions:
-            # If values in custom_functions are functions, add calls to graph
-            if all(hasattr(v, "__call__") for v in custom_functions.values()):
-                feature_graph.update(
-                    {feat: f(t_i, m_i, e_i) for feat, f in custom_functions.items()}
-                )
-            # Otherwise, custom_functions is another dask graph
-            else:
-                feature_graph.update(custom_functions)
-
-        def noop(e, tb):
-            pass
-
-        # Do not execute in parallel; parallelization has already taken place
-        # at the level of time series, so we compute features for a single time
-        # series in serial.
-        if raise_exceptions:
-            raise_callback = reraise
-        else:
-            raise_callback = noop
-        culled_feature_graph, _ = cull(feature_graph, features_to_use)
-        dask_values = dask.get(
-            culled_feature_graph,
-            features_to_use,
-            raise_exception=raise_callback,
-            pack_exception=pack_exception,
-        )
-        feature_values[:, i] = [
-            x if not isinstance(x, Exception) else np.nan for x in dask_values
-        ]
     index = pd.MultiIndex.from_product(
         (features_to_use, range(ts.n_channels)), names=("feature", "channel")
     )
