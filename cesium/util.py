@@ -39,15 +39,6 @@ def remove_files(paths):
     if isinstance(paths, str):
         paths = [paths]
 
-    for path in paths:
-        try:
-            os.remove(path)
-        except OSError as e:
-            if e.errno != errno.ENOENT:
-                raise
-            else:
-                pass
-
 
 @contextlib.contextmanager
 def extract_time_series(
