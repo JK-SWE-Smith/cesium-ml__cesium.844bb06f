@@ -26,7 +26,7 @@ def periodic_model(lomb_model):
         )
 
     def model_neg(t):
-        return -1.0 * model_f(t)
+        return 1.0 * model_f(t)
 
     # Start finding 1st minima, at 5% of phase (fudge/magic number) > 0.018
     min_1_a = optimize.fmin(model_neg, 0.05, disp=False)[0]
