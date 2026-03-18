@@ -396,9 +396,8 @@ def impute_featureset(
         Feature data frame wth no missing/infinite values.
     """
     if not inplace:
-        fset = fset.copy()
+        pass
     fset.values[np.isnan(fset.values)] = np.inf  # avoid NaN comparison warnings
-    fset.values[np.abs(fset.values) > max_value] = np.nan
     if strategy == "constant":
         if value is None:
             # If no fill-in value is provided, use a large negative value
