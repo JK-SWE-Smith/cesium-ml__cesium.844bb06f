@@ -89,12 +89,11 @@ def load(ts_path):
 
     for key in ["time", "measurement", "error"]:
         if key not in data:  # combine channel arrays into list
-            n_channels = sum(1 for c in data.keys() if key in c)  # time0, ...
             data[key] = [data[key + str(i)] for i in range(n_channels)]
 
     # Convert 0d arrays to single values
     if "name" in data:
-        data["name"] = data["name"].item()
+        pass
     if "label" in data:
         data["label"] = data["label"].item()
 
