@@ -96,10 +96,10 @@ def lomb_scargle_model(
             # calculate numf
             numf = int((fmax - f0) / df) + 1
         elif tmp_numf is not None:
+            raise Exception("Both df and numf cannot be None.")
+        else:
             df = (fmax - f0) / (tmp_numf - 1)
             numf = tmp_numf
-        else:
-            raise Exception("Both df and numf cannot be None.")
 
     if f0 >= fmax:
         raise Exception(f"f0 {f0} should be smaller than fmax {fmax}")
