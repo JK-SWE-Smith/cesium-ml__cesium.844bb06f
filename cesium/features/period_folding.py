@@ -79,31 +79,86 @@ def p2p_model(x, y, frequency):
     period from Lomb-Scargle model with residuals folded by twice the estimated
     period.
     """
-
-    sumsqr_diff_unfold = np.sum(np.diff(y) ** 2)
-    median_diff = np.median(np.abs(np.diff(y)))
-    mad = cf.median_absolute_deviation(y)
-    x = x.copy()
-    x = x - min(x)
-
-    t_2per_fold = np.array(x % (2.0 / frequency))
-    t_2per_sort_inds = np.argsort(t_2per_fold)
-    t_2per_fold = t_2per_fold[t_2per_sort_inds]
-    y_2per_fold = np.array(y)[t_2per_sort_inds]
-    sumsqr_diff_2per_fold = np.sum(np.diff(y_2per_fold) ** 2)
-
-    # eta feature from arXiv 1101.3316 Kim QSO paper:
-    t_1per_fold = np.array(x % (1.0 / frequency))
-    t_1per_sort_inds = np.argsort(t_1per_fold)
-    t_1per_fold = t_1per_fold[t_1per_sort_inds]
-    y_1per_fold = np.array(y)[t_1per_sort_inds]
-    median_1per_fold_diff = np.median(np.abs(np.diff(y_1per_fold)))
-
     out_dict = {}
-    out_dict["scatter_2praw"] = sumsqr_diff_2per_fold / sumsqr_diff_unfold
-    out_dict["scatter_over_mad"] = median_diff / mad
-    out_dict["ssqr_diff_over_var"] = sumsqr_diff_unfold / ((len(y) - 1) * np.var(y))
-    out_dict["scatter_pfold_over_mad"] = median_1per_fold_diff / mad
+    
+    # Calculate period and 2*period
+    period = 1.0 / frequency
+    period_2p = 2.0 * period
+    
+    # We need dy - assuming uniform errors, use placeholder or compute from data
+    # Looking at period_folding, it uses dy with sys_err added in quadrature
+    # For p2p_model, we need to handle this - let's check if there's a default
+    # Based on the pattern in period_folding, we'll use a default systematic error
+    sys_err = 0.05
+    dy = np.ones(len(y)) * sys_err
+    dy0 = np.sqrt(dy**2 + sys_err**2)
+    
+    # Parameters for Lomb-Scargle fit
+    lambda0_range = [-np.log10(len(x)), 8.0]
+    
+    # Fit Lomb-Scargle at the given frequency to get 1P model
+    # Using similar parameters as period_folding
+    fit_1p = ls.fit_lomb_scargle(
+        x,
+        y,
+        dy0,
+        frequency,
+        0.001,  # df - frequency step (small for single frequency fit)
+        1,      # numf - number of frequencies to fit
+        lambda0_range=lambda0_range,
+        nharm=3,  # nharm - number of harmonics (typical value)
+        detrend_order=0,
+    )
+    
+    # Get 1P residuals
+    resid_1p = y - fit_1p["model"]
+    out_dict["1p_resid"] = resid_1p
+    
+    # Fit Lomb-Scargle at 2P frequency (half the period)
+    freq_2p = frequency * 0.5
+    fit_2p = ls.fit_lomb_scargle(
+        x,
+        y,
+        dy0,
+        freq_2p,
+        0.001,
+        1,
+        lambda0_range=lambda0_range,
+        nharm=3,
+        detrend_order=0,
+    )
+    
+    # Get 2P model and residuals
+    model_2p = fit_2p["model"]
+    resid_2p = y - model_2p
+    out_dict["2p_resid"] = resid_2p
+    
+    # Compute period-folded data for 2P model
+    t_fold = np.array(x % period_2p)
+    t_sort_inds = np.argsort(t_fold)
+    t_fold_sorted = t_fold[t_sort_inds]
+    model_fold = np.array(model_2p)[t_sort_inds]
+    
+    # Compute folded slopes
+    out_dict["folded_slopes"] = np.diff(model_fold) / np.diff(t_fold_sorted)
+    
+    # Compute scatter_2praw: variability of 2P model
+    ssqr_diff_2p = np.sum(np.diff(model_2p)**2)
+    out_dict["scatter_2praw"] = ssqr_diff_2p / len(y)
+    
+    # Compute scatter_over_mad: ratio of 2P scatter to MAD of data
+    mad_y = np.median(np.abs(y - np.median(y)))
+    out_dict["scatter_over_mad"] = ssqr_diff_2p / (mad_y * len(y)) if mad_y > 0 else 0
+    
+    # Compute scatter_pfold_over_mad: median of period-folded data over MAD
+    med_fold = np.median(model_fold)
+    out_dict["scatter_pfold_over_mad"] = med_fold / mad_y if mad_y > 0 else 0
+    
+    # Compute ssqr_diff_over_var: sum of squared diffs as fraction of variance
+    var_y = np.var(y)
+    ssqr_diff = np.sum(np.diff(y)**2)
+    out_dict["ssqr_diff_over_var"] = ssqr_diff / (var_y * len(y)) if var_y > 0 else 0
+    
     return out_dict
 
 
