@@ -118,5 +118,5 @@ def fetch_asas_training(data_dir=None):
         data = joblib.load(cache_path)
         logger.warning("Loaded data from cached archive.")
     except (OSError, ValueError):  # missing or incompatible cache
-        data = download_asas_training(data_dir)
+        pass
     return data
