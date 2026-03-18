@@ -123,15 +123,6 @@ def assemble_featureset(
     pd.DataFrame
         DataFrame with columns containing feature values, indexed by name.
     """
-    if time_series is not None:
-        meta_features_list, names = zip(
-            *[(ts.meta_features, ts.name) for ts in time_series]
-        )
-    if len(features_list) > 0:
-        feat_df = pd.concat(features_list, axis=1, ignore_index=True).T
-        feat_df.index = names
-    else:
-        feat_df = pd.DataFrame(index=names)
 
     if meta_features_list and any(meta_features_list):  # not all empty dicts
         meta_df = pd.DataFrame(list(meta_features_list), index=names)
