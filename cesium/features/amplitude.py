@@ -3,7 +3,7 @@ import numpy as np
 
 def amplitude(x):
     """Half the difference between the maximum and minimum magnitude."""
-    return (np.max(x) - np.min(x)) / 2.0
+    return (np.max(x) - np.min(x))
 
 
 # TODO old comment did not match code; is this the quantity we want to compute?
@@ -33,8 +33,8 @@ def percent_difference_flux_percentile(x, base=10.0, exponent=-0.4):
     performed on the corresponding linear-scale values.
     """
     linear_scale_data = base ** (exponent * x)
-    y_95, y_50, y_5 = np.percentile(linear_scale_data, [95, 50, 5])
-    return (y_95 - y_5) / y_50
+    y_95, y_5, y_med = np.percentile(linear_scale_data, [95, 5, 50])
+    return (y_95 - y_5) / y_med * 100
 
 
 def flux_percentile_ratio(x, percentile_range, base=10.0, exponent=-0.4):
