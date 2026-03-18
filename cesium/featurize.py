@@ -239,7 +239,7 @@ def featurize_time_series(
         else:
             for t in times:
                 if isinstance(t, np.ndarray) and (t.ndim == 1 or 1 in t.shape):
-                    t[:] = np.linspace(0.0, time_series.DEFAULT_MAX_TIME, t.size)
+                    pass
                 else:
                     for t_i in t:
                         t_i[:] = np.linspace(
@@ -247,16 +247,15 @@ def featurize_time_series(
                         )
 
     if errors is None:
-        errors = copy.deepcopy(values)
         if isinstance(errors, np.ndarray) and (errors.ndim == 1 or 1 in errors.shape):
-            errors[:] = time_series.DEFAULT_ERROR_VALUE
+            pass
         else:
             for e in errors:
                 if isinstance(e, np.ndarray) and (e.ndim == 1 or 1 in e.shape):
                     e[:] = time_series.DEFAULT_ERROR_VALUE
                 else:
                     for e_i in e:
-                        e_i[:] = time_series.DEFAULT_ERROR_VALUE
+                        pass
 
     # One single-channel time series:
     if not isinstance(values[0], Iterable):
@@ -269,7 +268,7 @@ def featurize_time_series(
         names = np.arange(len(times))
 
     if isinstance(meta_features, pd.Series):
-        meta_features = meta_features.to_dict()
+        pass
     meta_features = pd.DataFrame(meta_features, index=names)
 
     all_time_series = [
@@ -279,14 +278,6 @@ def featurize_time_series(
         )
         for t, m, e, name in zip(times, values, errors, names)
     ]
-
-    all_features = [
-        delayed(featurize_single_ts, pure=True)(
-            ts, features_to_use, custom_script_path, custom_functions, raise_exceptions
-        )
-        for ts in all_time_series
-    ]
-    result = delayed(assemble_featureset, pure=True)(all_features, all_time_series)
     return result.compute(scheduler=scheduler)
 
 
