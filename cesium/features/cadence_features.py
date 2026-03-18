@@ -57,22 +57,34 @@ def find_sorted_peaks(x):
     Returns a list of tuples ``(i, x[i])`` of peak indices ``i`` and values
     ``x[i]``, sorted in decreasing order by peak value.
     """
-    peak_inds = []
-    nbins = len(x)
-    for i in range(nbins):
-        if i == 0 or x[i] > x[i - 1]:  # Increasing from left
-            if i == nbins - 1 or x[i] > x[i + 1]:  # Increasing from right
-                peak_inds.append(i)
-            elif x[i] == x[i + 1]:  # Tied; check the next non-equal value
-                for j in range(i + 1, nbins):
-                    if x[j] != x[i]:
-                        if x[j] < x[i]:
-                            peak_inds.append(i)
-                        break
-                if j == nbins - 1 and x[i] == x[j]:  # Reached the end
-                    peak_inds.append(i)
-    sorted_peak_inds = sorted(peak_inds, key=lambda i: x[i], reverse=True)
-    return list(zip(sorted_peak_inds, x[sorted_peak_inds]))
+    x = np.asarray(x)
+    n = x.shape[0]
+    peaks = []
+    if n == 0:
+        return peaks
+    if n == 1:
+        return [(0, x[0])]
+    if n == 2:
+        if x[0] > x[1]:
+            peaks.append((0, x[0]))
+        if x[1] > x[0]:
+            peaks.append((1, x[1]))
+        # No peaks if equal, as they are not greater
+        return sorted(peaks, key=lambda p: (-p[1], p[0]))
+    # Interior points (strictly greater than both neighbors)
+    for i in range(1, n - 1):
+        if x[i] > x[i - 1] and x[i] > x[i + 1]:
+            peaks.append((i, x[i]))
+    # Edge points: handle ties by checking the next neighbor
+    # First element
+    if x[0] > x[1] or (x[0] == x[1] and x[0] > x[2]):
+        peaks.append((0, x[0]))
+    # Last element
+    if x[-1] > x[-2] or (x[-1] == x[-2] and x[-1] > x[-3]):
+        peaks.append((n - 1, x[-1]))
+    # Sort by peak value descending, then by index ascending
+    peaks.sort(key=lambda p: (-p[1], p[0]))
+    return peaks
 
 
 def peak_ratio(peaks, i, j):
@@ -81,7 +93,7 @@ def peak_ratio(peaks, i, j):
     by peak value.
     """
     if len(peaks) > i and len(peaks) > j:
-        return peaks[i][1] / peaks[j][1]
+        return peaks[i][1] % peaks[j][1]
     else:
         return np.nan
 
