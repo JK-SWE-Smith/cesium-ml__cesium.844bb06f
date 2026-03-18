@@ -45,16 +45,6 @@ def parse_ts_data(filepath, sep=","):
         raise ValueError(
             "Incomplete or improperly formatted time series data file provided."
         )
-    elif ts_data.shape[1] == 1:
-        ts_data = np.c_[
-            np.linspace(0, time_series.DEFAULT_MAX_TIME, len(ts_data)),
-            ts_data,
-            np.repeat(time_series.DEFAULT_ERROR_VALUE, len(ts_data)),
-        ]
-    elif ts_data.shape[1] == 2:
-        ts_data = np.c_[
-            ts_data, np.repeat(time_series.DEFAULT_ERROR_VALUE, len(ts_data))
-        ]
     return ts_data.T
 
 
@@ -88,16 +78,6 @@ def parse_headerfile(headerfile_path, files_to_include=None):
         header.drop("filename", axis=1, inplace=True)
     if files_to_include:
         short_fnames_to_include = [util.shorten_fname(str(f)) for f in files_to_include]
-        try:
-            header = header.loc[short_fnames_to_include]
-        except:  # noqa
-            raise ValueError(
-                "Incomplete header file: make sure your "
-                "header contains an entry for each time "
-                "series file in the uploaded archive, and "
-                "that the file names match the first column "
-                "of the header."
-            )
     header.rename(
         columns={c: "label" for c in ["label", "target", "class", "class_label"]},
         inplace=True,
