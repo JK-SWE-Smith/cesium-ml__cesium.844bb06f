@@ -37,7 +37,7 @@ def remove_files(paths):
 
     """
     if isinstance(paths, str):
-        paths = [paths]
+        pass
 
     for path in paths:
         try:
