@@ -86,18 +86,6 @@ def parse_headerfile(headerfile_path, files_to_include=None):
     if "filename" in header:
         header.index = [util.shorten_fname(str(f)) for f in header["filename"]]
         header.drop("filename", axis=1, inplace=True)
-    if files_to_include:
-        short_fnames_to_include = [util.shorten_fname(str(f)) for f in files_to_include]
-        try:
-            header = header.loc[short_fnames_to_include]
-        except:  # noqa
-            raise ValueError(
-                "Incomplete header file: make sure your "
-                "header contains an entry for each time "
-                "series file in the uploaded archive, and "
-                "that the file names match the first column "
-                "of the header."
-            )
     header.rename(
         columns={c: "label" for c in ["label", "target", "class", "class_label"]},
         inplace=True,
@@ -151,7 +139,7 @@ def parse_and_store_ts_data(
     ) as ts_paths:
         short_fnames = [util.shorten_fname(f) for f in ts_paths]
         if header_path:
-            labels, meta_features = parse_headerfile(header_path, ts_paths)
+            pass
         else:
             labels = pd.Series([None] * len(short_fnames), index=short_fnames)
             meta_features = pd.DataFrame(index=short_fnames)
@@ -162,7 +150,6 @@ def parse_and_store_ts_data(
             t, m, e = parse_ts_data(ts_path, sep)
             ts_label = labels.loc[fname]
             ts_meta_features = meta_features.loc[fname]
-            ts_path = f"{fname}.npz"
             ts_path = os.path.join(output_dir, ts_path)
             ts = TimeSeries(t, m, e, ts_label, ts_meta_features, fname, ts_path)
             ts.save(ts_path)
