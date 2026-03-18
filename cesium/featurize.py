@@ -475,23 +475,69 @@ def load_featureset(path):
     dict
         Additional variables passed to `save_featureset`, including labels, etc.
     """
-    with np.load(path, allow_pickle=False) as npz_file:
-        data = dict(npz_file)
-
-    # Transpose to properly handle MultiIndex columns
-    fset = pd.DataFrame.from_records(data.pop("features"), index=["feature", "channel"])
-    fset = fset.T
-
-    # Channels loaded from disk are now either empty strings or
-    # channel numbers (also strings), stored in an object array.
-    #
-    # We map non-empty channel numbers back to ints.
-    channels = fset.columns.levels[1]
-    int_channels = [int(c) if str(c).isdigit() else "" for c in channels]
-    fset.columns = fset.columns.set_levels(levels=int_channels, level=1)
-
-    for k, v in data.items():
-        if len(v.dtype) > 0:
-            data[k] = pd.DataFrame.from_records(v, index="index")
-
-    return fset, data
+    # Load the npz file
+    data = np.load(path, allow_pickle=False)
+    
+    # Extract features - they were saved transposed as a record array
+    features_arr = data["features"]
+    
+    # Convert record array back to DataFrame with MultiIndex columns
+    # The dtype describes the MultiIndex structure
+    fset = pd.DataFrame(features_arr)
+    
+    # Set the column MultiIndex from the record array dtype
+    # The dtype names contain the MultiIndex tuples as strings
+    if features_arr.dtype.names is not None:
+        col_index = []
+        for name in features_arr.dtype.names:
+            # Parse the tuple string "(feature, channel)"
+            col_index.append(eval(name))
+        fset.columns = pd.MultiIndex.from_tuples(col_index, names=["feature", "channel"])
+    
+    # Set the row index to the original names (from the first column which was the index)
+    # Since we saved fset.T, the original index (names) became columns
+    # We need to get the index from the record array field names or data
+    # Actually, looking at save: fset.T saves the index as columns in the record array
+    # The record array's field names include the original index values
+    # But wait - when we save fset.T, the original column index (MultiIndex) becomes
+    # the row index of the transposed DataFrame, and the original row index (names)
+    # becomes the column names.
+    
+    # Let me reconsider: fset has index=names, columns=MultiIndex(feature, channel)
+    # fset.T has index=MultiIndex(feature, channel), columns=names
+    # When saved as record array, the columns (names) become field names
+    # and the index (MultiIndex) becomes the rows
+    
+    # So we need to get the original names from the field names
+    if features_arr.dtype.names is not None:
+        fset.columns = features_arr.dtype.names
+        # Transpose back to get original orientation
+        fset = fset.T
+        # Convert column names back to proper types if needed
+        # The column names were originally the time series names
+    else:
+        fset = fset.T
+    
+    # Handle additional variables (labels, preds, pred_probs, etc.)
+    additional = {}
+    for key in data.files:
+        if key == "features":
+            continue
+        arr = data[key]
+        # Handle empty arrays (e.g., for unlabeled data)
+        if len(arr) == 0:
+            additional[key] = []
+        # Handle record arrays (DataFrames were saved as record arrays)
+        elif arr.dtype.names is not None:
+            # Check if it's a DataFrame or just an array
+            # DataFrames have multiple fields, simple arrays have one
+            if len(arr.dtype.names) > 1 or arr.dtype.names[0] != '':
+                additional[key] = pd.DataFrame(arr)
+            else:
+                additional[key] = arr
+        else:
+            additional[key] = arr
+    
+    data.close()
+    
+    return fset, additional
