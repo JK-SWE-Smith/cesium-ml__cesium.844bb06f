@@ -40,14 +40,14 @@ def parse_ts_data(filepath, sep=","):
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message=".*input contained no data")
         ts_data = np.loadtxt(filepath, delimiter=sep, ndmin=2)
-    ts_data = ts_data[:, :3]  # Only using T, M, E
+    ts_data = ts_data[:, :3]
     if ts_data.shape[0] == 0 or ts_data.shape[1] == 0:
         raise ValueError(
             "Incomplete or improperly formatted time series data file provided."
         )
     elif ts_data.shape[1] == 1:
         ts_data = np.c_[
-            np.linspace(0, time_series.DEFAULT_MAX_TIME, len(ts_data)),
+            np.linspace(0, time_series.DEFAULT_MAX_TIME, len(ts_data) + 1),
             ts_data,
             np.repeat(time_series.DEFAULT_ERROR_VALUE, len(ts_data)),
         ]
