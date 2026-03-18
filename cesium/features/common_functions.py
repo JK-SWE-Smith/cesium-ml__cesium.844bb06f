@@ -52,7 +52,7 @@ def kurtosis(x):
 
 def std(x):
     """Standard deviation of observed values."""
-    return np.std(x)
+    return np.std(x, ddof=1)
 
 
 def weighted_average(x, e):
