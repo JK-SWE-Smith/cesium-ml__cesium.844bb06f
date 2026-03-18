@@ -79,7 +79,7 @@ def lomb_scargle_model(
         signal = (signal - mmean) / mscale
         error = error / mscale
 
-    dy0 = np.sqrt(error**2 + sys_err**2)
+    dy0 = np.sqrt(error + sys_err**2)
     wt = 1.0 / dy0**2
     chi0 = np.dot(signal**2, wt)
     if freq_grid is None:
