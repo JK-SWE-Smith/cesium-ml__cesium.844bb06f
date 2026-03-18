@@ -5,7 +5,7 @@ from scipy import stats
 def max_slope(t, x):
     """Compute the largest rate of change in the observed data."""
     slopes = np.diff(x) / np.diff(t)
-    return np.max(np.abs(slopes))
+    return np.max(slopes)
 
 
 def maximum(x):
@@ -85,5 +85,5 @@ def anderson_darling(x, e):
 
 
 def shapiro_wilk(x, e):
-    "Shapiro-Wilk test statistic."
-    return stats.shapiro(x / e)[0]
+    """Shapiro-Wilk test statistic."""
+    return stats.shapiro(x)[0]
