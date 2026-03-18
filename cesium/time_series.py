@@ -23,12 +23,43 @@ def _compatible_shapes(x, y):
     """Check recursively that iterables x and y (and each iterable contained
     within, if applicable), have compatible sizes.
     """
-    if hasattr(x, "shape") and hasattr(y, "shape"):
-        return x.shape == y.shape
-    else:
-        return len(x) == len(y) and all(
-            np.shape(x_i) == np.shape(y_i) for x_i, y_i in zip(x, y)
-        )
+    # If both are not iterables (e.g., scalars, None), they are compatible
+    if not isinstance(x, Iterable) and not isinstance(y, Iterable):
+        return True
+    
+    # If only one is an iterable, they are not compatible
+    if isinstance(x, Iterable) != isinstance(y, Iterable):
+        return False
+    
+    # Both are iterables (lists or arrays)
+    if isinstance(x, np.ndarray) and isinstance(y, np.ndarray):
+        # Check if shapes are compatible for broadcasting
+        try:
+            np.broadcast_shapes(x.shape, y.shape)
+            return True
+        except ValueError:
+            return False
+    
+    # Both are lists
+    if isinstance(x, list) and isinstance(y, list):
+        if len(x) != len(y):
+            return False
+        return all(_compatible_shapes(xi, yi) for xi, yi in zip(x, y))
+    
+    # One is array and one is list - check lengths
+    if isinstance(x, np.ndarray):
+        if x.ndim == 1:
+            return len(x) == len(y)
+        else:
+            return all(_compatible_shapes(xi, yi) for xi, yi in zip(x, y))
+    
+    if isinstance(y, np.ndarray):
+        if y.ndim == 1:
+            return len(y) == len(x)
+        else:
+            return all(_compatible_shapes(xi, yi) for xi, yi in zip(x, y))
+    
+    return False
 
 
 def _default_values_like(old_values, value=None, upper=None):
