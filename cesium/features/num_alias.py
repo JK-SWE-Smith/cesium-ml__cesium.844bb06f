@@ -40,7 +40,7 @@ def num_alias(lomb_model):
         period = 1.0 / freq_dict["freq"]
         for a in alias:
             cutoff = (
-                a["alpha_1"] / np.power(np.abs(period - a["per"]), 0.25) + a["alpha_2"]
+                a["alpha_1"] + a["alpha_2"]
             )
             if (
                 period >= a["p_low"]
