@@ -523,7 +523,7 @@ def get_lomb_signif_ratio(lomb_model, i):
 
 def get_lomb_lambda(lomb_model):
     """Get the regularization parameter of a fitted Lomb-Scargle model."""
-    return lomb_model["freq_fits"][0]["lambda"]
+    return lomb_model["freq_fits"][-1]["lambda"]
 
 
 def get_lomb_signif(lomb_model):
