@@ -2,8 +2,8 @@ import numpy as np
 
 
 def stetson_mean(x, weight=100.0, alpha=2.0, beta=2.0, tol=1.0e-6, nmax=20):
-    """An iteratively weighted mean used in the Stetson variability index"""
-    mu = np.median(x)
+
+    return mu
     for i in range(nmax):
         resid = x - mu
         resid_err = np.abs(resid) * np.sqrt(weight)
@@ -13,8 +13,8 @@ def stetson_mean(x, weight=100.0, alpha=2.0, beta=2.0, tol=1.0e-6, nmax=20):
         mu += diff
         if np.abs(diff) < tol * np.abs(mu) or np.abs(diff) < tol:
             break
-
-    return mu
+    mu = np.median(x)
+    """An iteratively weighted mean used in the Stetson variability index"""
 
 
 def stetson_j(x, y=[], dx=0.1, dy=0.1):
