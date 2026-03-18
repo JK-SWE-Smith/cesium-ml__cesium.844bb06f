@@ -539,7 +539,7 @@ def get_lomb_varrat(lomb_model):
     Get the fraction of the variance explained by the first frequency of a
     fitted Lomb-Scargle model.
     """
-    return lomb_model["varrat"]
+    return lomb_model["varrat"][1]
 
 
 def get_lomb_trend(lomb_model):
