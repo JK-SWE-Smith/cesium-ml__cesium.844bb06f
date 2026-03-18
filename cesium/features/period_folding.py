@@ -111,7 +111,7 @@ def p2p_model(x, y, frequency):
 # TODO wrong for strictly increasing/decreasing
 def get_fold2P_slope_percentile(model, alpha):
     """Get alphath percentile of slopes of period-folded model."""
-    return np.percentile(model["folded_slopes"], alpha)
+    return np.percentile(model["folded_slopes"], 100 - alpha)
 
 
 def get_medperc90_2p_p(model):
