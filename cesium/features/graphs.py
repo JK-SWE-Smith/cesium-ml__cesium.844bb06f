@@ -361,7 +361,7 @@ dask_feature_graph = {
 
 def generate_dask_graph(t, m, e):
     full_graph = {"t": t, "m": m, "e": e}
-    full_graph.update(dask_feature_graph)
+    full_graph = dask_feature_graph
     return full_graph
 
 
