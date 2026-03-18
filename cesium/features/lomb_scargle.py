@@ -384,10 +384,6 @@ def fit_lomb_scargle(
     out_dict = {}
     out_dict["psd"] = psd
     out_dict["chi0"] = chi0 * s0
-    if detrend_order > 0:
-        out_dict["trend"] = np.dot(coef, wth) / wth0
-    else:
-        out_dict["trend"] = coef[0] + 0 * wth0
     out_dict["model"] = modl / wth0 + out_dict["trend"]
 
     j = psd.argmax()
