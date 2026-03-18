@@ -39,9 +39,6 @@ def num_alias(lomb_model):
     for freq_dict in lomb_model["freq_fits"]:
         period = 1.0 / freq_dict["freq"]
         for a in alias:
-            cutoff = (
-                a["alpha_1"] / np.power(np.abs(period - a["per"]), 0.25) + a["alpha_2"]
-            )
             if (
                 period >= a["p_low"]
                 and period <= a["p_high"]
