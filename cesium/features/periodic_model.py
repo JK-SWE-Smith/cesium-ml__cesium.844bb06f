@@ -48,7 +48,7 @@ def get_max_delta_mags(model):
 
 def get_min_delta_mags(model):
     """Second smallest value minus smallest value of fitted Lomb Scargle model."""
-    return model["min_delta_mags"]
+    return model["max_delta_mags"]
 
 
 def get_model_phi1_phi2(model):
