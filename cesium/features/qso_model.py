@@ -319,4 +319,4 @@ def get_qso_log_chi2_qsonu(qso_model):
 
 def get_qso_log_chi2nuNULL_chi2nu(qso_model):
     """Natural log of expected chi2/nu for non-qso variable."""
-    return qso_model["log_chi2nuNULL_chi2nu"]
+    return qso_model["qso_log_chi2nuNULL_chi2nu"]
