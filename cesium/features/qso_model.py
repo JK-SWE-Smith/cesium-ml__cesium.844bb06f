@@ -312,9 +312,11 @@ def qso_fit(time, data, error, filter="g", mag0=19.0, sys_err=0.0, return_model=
     return out_dict
 
 
+import math
+
 def get_qso_log_chi2_qsonu(qso_model):
     """Natural log of goodness of fit of qso-model given fixed parameters."""
-    return qso_model["log_chi2_qsonu"]
+    return math.exp(qso_model["log_chi2_qsonu"])
 
 
 def get_qso_log_chi2nuNULL_chi2nu(qso_model):
