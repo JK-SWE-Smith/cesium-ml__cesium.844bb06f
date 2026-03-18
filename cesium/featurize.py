@@ -290,14 +290,8 @@ def featurize_time_series(
     return result.compute(scheduler=scheduler)
 
 
-def featurize_ts_files(
-    ts_paths,
-    features_to_use,
-    custom_script_path=None,
-    custom_functions=None,
-    scheduler=dask.threaded.get,
-    raise_exceptions=True,
-):
+def featurize_ts_files(ts_paths, features_to_use, custom_script_path=None,
+    custom_functions=None, scheduler=dask.threaded.get, raise_exceptions=True):
     """Feature generation function for on-disk time series (.npz) files.
 
     By default, computes features concurrently using the
@@ -341,24 +335,34 @@ def featurize_ts_files(
     pd.DataFrame
         DataFrame with columns containing feature values, indexed by name.
     """
+    # Load time series data from files
+    # Each file should contain 'times', 'values', and optionally 'errors' arrays
+    loaded_ts = [delayed(time_series.load)(path) for path in ts_paths]
+    
+    # Extract times, values, errors, and names from loaded data
+    # time_series.load returns a dict with 'times', 'values', 'errors', 'name', 'meta_features'
     all_time_series = [
-        delayed(time_series.load, pure=True)(ts_path) for ts_path in ts_paths
+        delayed(
+            TimeSeries,
+            pure=True,
+        )(
+            loaded['times'],
+            loaded['values'],
+            loaded.get('errors'),
+            meta_features=loaded.get('meta_features', {}),
+            name=loaded.get('name', path),
+        )
+        for loaded, path in zip(loaded_ts, ts_paths)
     ]
+
     all_features = [
         delayed(featurize_single_ts, pure=True)(
             ts, features_to_use, custom_script_path, custom_functions, raise_exceptions
         )
         for ts in all_time_series
     ]
-    names, meta_feats, all_labels = zip(
-        *[(ts.name, ts.meta_features, ts.label) for ts in all_time_series]
-    )
-    result = delayed(assemble_featureset, pure=True)(
-        all_features, meta_features_list=meta_feats, names=names
-    )
-    fset, labels = dask.compute(result, all_labels, scheduler=scheduler)
-
-    return fset, labels
+    result = delayed(assemble_featureset, pure=True)(all_features, all_time_series)
+    return result.compute(scheduler=scheduler)
 
 
 def impute_featureset(
