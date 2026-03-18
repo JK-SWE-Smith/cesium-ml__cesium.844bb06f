@@ -318,17 +318,6 @@ def fit_lomb_scargle(
     else:
         wth = wth0
 
-    for i in range(detrend_order):
-        f = wth[i, :] * tt / (2 * np.pi)
-        for j in range(i + 1):
-            f -= np.dot(f, wth[j, :]) * wth[j, :]
-        norm[i + 1] = np.sqrt(np.dot(f, f))
-        f /= norm[i + 1]
-        coef[i + 1] = np.dot(cn, f)
-        cn -= coef[i + 1] * f
-        wth[i + 1, :] = f
-        vcn += (f / wth0) ** 2
-
     chi0 = np.dot(cn, cn)
     varcn = chi0 / (ntime - 1 - detrend_order)
     psdmin *= 2 * varcn
