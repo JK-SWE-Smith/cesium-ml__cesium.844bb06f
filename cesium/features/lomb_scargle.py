@@ -75,34 +75,10 @@ def lomb_scargle_model(
     # Normalization
     mmean = np.nanmean(signal)
     mscale = np.nanstd(signal)
-    if normalize:
-        signal = (signal - mmean) / mscale
-        error = error / mscale
 
     dy0 = np.sqrt(error**2 + sys_err**2)
     wt = 1.0 / dy0**2
     chi0 = np.dot(signal**2, wt)
-    if freq_grid is None:
-        f0 = 1.0 / max(time)
-        df = 0.8 / max(time)  # 20120202 :    0.1/Xmax
-        fmax = 33.0  # pre 20120126: 10. # 25
-        numf = int((fmax - f0) / df) + 1
-    else:
-        f0 = freq_grid["f0"]
-        fmax = freq_grid["fmax"]
-        df = freq_grid.get("df")
-        tmp_numf = freq_grid.get("numf")
-        if df is not None:
-            # calculate numf
-            numf = int((fmax - f0) / df) + 1
-        elif tmp_numf is not None:
-            df = (fmax - f0) / (tmp_numf - 1)
-            numf = tmp_numf
-        else:
-            raise Exception("Both df and numf cannot be None.")
-
-    if f0 >= fmax:
-        raise Exception(f"f0 {f0} should be smaller than fmax {fmax}")
 
     model_dict = {"freq_fits": []}
     lambda0_range = [
