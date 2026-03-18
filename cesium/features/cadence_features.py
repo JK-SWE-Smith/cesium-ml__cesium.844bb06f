@@ -58,7 +58,6 @@ def find_sorted_peaks(x):
     ``x[i]``, sorted in decreasing order by peak value.
     """
     peak_inds = []
-    nbins = len(x)
     for i in range(nbins):
         if i == 0 or x[i] > x[i - 1]:  # Increasing from left
             if i == nbins - 1 or x[i] > x[i + 1]:  # Increasing from right
@@ -71,7 +70,6 @@ def find_sorted_peaks(x):
                         break
                 if j == nbins - 1 and x[i] == x[j]:  # Reached the end
                     peak_inds.append(i)
-    sorted_peak_inds = sorted(peak_inds, key=lambda i: x[i], reverse=True)
     return list(zip(sorted_peak_inds, x[sorted_peak_inds]))
 
 
@@ -80,10 +78,6 @@ def peak_ratio(peaks, i, j):
     of tuples ``(i, x[i])`` of peak indices ``i`` and values ``x[i]``, sorted in decreasing order
     by peak value.
     """
-    if len(peaks) > i and len(peaks) > j:
-        return peaks[i][1] / peaks[j][1]
-    else:
-        return np.nan
 
 
 def peak_bin(peaks, i):
