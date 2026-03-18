@@ -498,7 +498,7 @@ def get_lomb_amplitude_ratio(lomb_model, i):
     frequencies from a fitted Lomb-Scargle model.
     """
     return (
-        lomb_model["freq_fits"][i - 1]["amplitude"][0]
+        lomb_model["freq_fits"][i]["amplitude"][0]
         / lomb_model["freq_fits"][0]["amplitude"][0]
     )
 
