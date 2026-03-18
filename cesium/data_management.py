@@ -79,36 +79,69 @@ def parse_headerfile(headerfile_path, files_to_include=None):
     pandas.DataFrame
         Feature data from other columns besides filename, label (can be empty)
     """
+    # Read the header file (try CSV first, then other common delimiters)
     try:
-        header = pd.read_csv(headerfile_path, comment="#")
-    except:  # noqa
-        raise ValueError("Improperly formatted header file.")
-    if "filename" in header:
-        header.index = [util.shorten_fname(str(f)) for f in header["filename"]]
-        header.drop("filename", axis=1, inplace=True)
-    if files_to_include:
-        short_fnames_to_include = [util.shorten_fname(str(f)) for f in files_to_include]
+        header_df = pd.read_csv(headerfile_path)
+    except:
         try:
-            header = header.loc[short_fnames_to_include]
-        except:  # noqa
-            raise ValueError(
-                "Incomplete header file: make sure your "
-                "header contains an entry for each time "
-                "series file in the uploaded archive, and "
-                "that the file names match the first column "
-                "of the header."
-            )
-    header.rename(
-        columns={c: "label" for c in ["label", "target", "class", "class_label"]},
-        inplace=True,
-    )
-    labels = (
-        header.label
-        if "label" in header
-        else pd.Series([None] * len(header.index), index=header.index)
-    )
-    feature_data = header.drop(["label", "class"], axis=1, errors="ignore")
-    return labels, feature_data
+            header_df = pd.read_csv(headerfile_path, sep='\t')
+        except:
+            header_df = pd.read_csv(headerfile_path, sep=None, engine='python')
+    
+    # If the file is empty or has no data, return empty structures
+    if header_df.empty:
+        # Return empty structures with appropriate index
+        if files_to_include:
+            short_fnames = [util.shorten_fname(f) for f in files_to_include]
+        else:
+            short_fnames = []
+        labels = pd.Series([None] * len(short_fnames), index=short_fnames)
+        meta_features = pd.DataFrame(index=short_fnames)
+        return labels, meta_features
+    
+    # Identify filename column - look for common names
+    filename_cols = ['filename', 'file', 'name', 'fname', 'file_name']
+    filename_col = None
+    for col in filename_cols:
+        if col in header_df.columns:
+            filename_col = col
+            break
+    
+    # If no filename column found, use the first column
+    if filename_col is None:
+        filename_col = header_df.columns[0]
+    
+    # Identify label column - look for common names
+    label_cols = ['label', 'target', 'class', 'y', 'label_target']
+    label_col = None
+    for col in label_cols:
+        if col in header_df.columns:
+            label_col = col
+            break
+    
+    # Get the shortened filenames from the header file
+    header_df['__fname__'] = header_df[filename_col].apply(util.shorten_fname)
+    header_df = header_df.set_index('__fname__')
+    
+    # Filter by files_to_include if provided
+    if files_to_include is not None:
+        short_fnames_to_include = [util.shorten_fname(f) for f in files_to_include]
+        header_df = header_df.loc[header_df.index.isin(short_fnames_to_include)]
+    
+    # Extract labels
+    if label_col is not None:
+        labels = header_df[label_col]
+    else:
+        labels = pd.Series([None] * len(header_df), index=header_df.index)
+    
+    # Extract meta-features (all columns except filename and label)
+    feature_cols = [col for col in header_df.columns if col not in [filename_col, label_col]]
+    if feature_cols:
+        meta_features = header_df[feature_cols]
+    else:
+        meta_features = pd.DataFrame(index=header_df.index)
+    
+    return labels, meta_features
 
 
 def parse_and_store_ts_data(
