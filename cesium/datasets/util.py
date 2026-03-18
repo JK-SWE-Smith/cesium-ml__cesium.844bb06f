@@ -110,7 +110,7 @@ def build_time_series_archive(archive_path, ts_paths):
     ts_paths : list of str
         Paths to time-series file to be included in tarfile.
     """
-    with tarfile.TarFile(archive_path, "w") as t:
+    with tarfile.TarFile(archive_path, "w:gz") as t:
         for fname in ts_paths:
             t.add(fname, arcname=os.path.basename(fname))
 
