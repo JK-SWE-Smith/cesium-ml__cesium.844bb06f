@@ -419,7 +419,7 @@ def save_featureset(fset, path, **kwargs):
 
     Can optionally store class labels/targets and other metadata. All other
     keyword arguments will be passed on to `np.savez`; data frames are saved as
-    record arrays and converted back into data frames by `load_featureset`.
+    record arrays and converted back into data frame by `load_featureset`.
 
     Parameters
     ----------
@@ -433,26 +433,21 @@ def save_featureset(fset, path, **kwargs):
         preds -> predicted class labels
         pred_probs -> (n_sample, n_class) data frame of class probabilities
     """
-    # Transpose to properly handle MultiIndex columns
-    kwargs["features"] = fset.T
+    kwargs["features"] = fset
 
     for k, v in kwargs.items():
         if isinstance(v, pd.DataFrame):
             arr = v.to_records()
             dt_list = arr.dtype.descr
-            # Change type of indices from object to str
             for i, (name, dt) in enumerate(dt_list):
                 if dt.endswith("O"):
                     size = max(len(str(x)) for x in arr[name])
                     dt_list[i] = (name, f"U{size}")
             kwargs[k] = arr.astype(dt_list)
 
-        # Ignore null values, e.g. for unlabeled data
         if all(el is None for el in v):
             kwargs[k] = []
 
-    # Bypass savez to allow for `allow_pickle` keyword
-    # See also https://github.com/numpy/numpy/pull/27335
     np.lib._npyio_impl._savez(path, [], kwargs, compress=True, allow_pickle=False)
 
 
