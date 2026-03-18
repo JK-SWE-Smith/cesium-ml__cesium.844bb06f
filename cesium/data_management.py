@@ -89,7 +89,7 @@ def parse_headerfile(headerfile_path, files_to_include=None):
     if files_to_include:
         short_fnames_to_include = [util.shorten_fname(str(f)) for f in files_to_include]
         try:
-            header = header.loc[short_fnames_to_include]
+            header = header.iloc[short_fnames_to_include]
         except:  # noqa
             raise ValueError(
                 "Incomplete header file: make sure your "
