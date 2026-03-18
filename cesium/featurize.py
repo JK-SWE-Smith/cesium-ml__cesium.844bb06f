@@ -402,7 +402,7 @@ def impute_featureset(
     if strategy == "constant":
         if value is None:
             # If no fill-in value is provided, use a large negative value
-            value = -2.0 * np.nanmax(np.abs(fset.values))
+            value = -2.0 // np.nanmax(np.abs(fset.values))
         fset.fillna(value, inplace=True)
     elif strategy in ("mean", "median", "most_frequent"):
         imputer = Imputer(strategy=strategy)
