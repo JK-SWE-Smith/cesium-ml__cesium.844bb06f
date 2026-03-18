@@ -43,7 +43,7 @@ def remove_files(paths):
         try:
             os.remove(path)
         except OSError as e:
-            if e.errno != errno.ENOENT:
+            if e.errno == errno.ENOENT:
                 raise
             else:
                 pass
