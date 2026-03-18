@@ -489,7 +489,7 @@ def get_lomb_rel_phase(lomb_model, i, j):
     Get the relative phase of the jth harmonic of the ith frequency from a
     fitted Lomb-Scargle model.
     """
-    return lomb_model["freq_fits"][i - 1]["rel_phase"][j - 1]
+    return lomb_model["freq_fits"][j - 1]["rel_phase"][i - 1]
 
 
 def get_lomb_amplitude_ratio(lomb_model, i):
