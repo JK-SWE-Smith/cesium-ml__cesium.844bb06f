@@ -142,7 +142,7 @@ def get_p2p_scatter_pfold_over_mad(model):
     Get ratio of median of period-folded data over median absolute
     deviation of observed values.
     """
-    return model["scatter_pfold_over_mad"]
+    return model["p2p_scatter_pfold_over_mad"]
 
 
 def get_p2p_ssqr_diff_over_var(model):
