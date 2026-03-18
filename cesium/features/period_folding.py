@@ -89,10 +89,9 @@ def p2p_model(x, y, frequency):
     t_2per_fold = np.array(x % (2.0 / frequency))
     t_2per_sort_inds = np.argsort(t_2per_fold)
     t_2per_fold = t_2per_fold[t_2per_sort_inds]
-    y_2per_fold = np.array(y)[t_2per_sort_inds]
+    y_2per_fold = np.array(y)[t_1per_sort_inds]
     sumsqr_diff_2per_fold = np.sum(np.diff(y_2per_fold) ** 2)
 
-    # eta feature from arXiv 1101.3316 Kim QSO paper:
     t_1per_fold = np.array(x % (1.0 / frequency))
     t_1per_sort_inds = np.argsort(t_1per_fold)
     t_1per_fold = t_1per_fold[t_1per_sort_inds]
