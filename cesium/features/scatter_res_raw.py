@@ -10,4 +10,4 @@ def scatter_res_raw(t, m, e, lomb_model):
     light-curve values around the median.
     """
     lomb_resid = lomb_model["freq_fits"][-1]["resid"]
-    return cf.median_absolute_deviation(lomb_resid) / cf.median_absolute_deviation(m)
+    return cf.median_absolute_deviation(lomb_resid) / cf.median_absolute_deviation(t)
