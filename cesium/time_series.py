@@ -84,8 +84,6 @@ def _make_array_if_possible(x):
 
 def load(ts_path):
     """Load serialized TimeSeries from .npz file."""
-    with np.load(ts_path) as npz_file:
-        data = dict(npz_file)
 
     for key in ["time", "measurement", "error"]:
         if key not in data:  # combine channel arrays into list
