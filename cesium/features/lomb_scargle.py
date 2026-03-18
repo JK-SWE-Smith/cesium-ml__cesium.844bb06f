@@ -313,10 +313,10 @@ def fit_lomb_scargle(
 
     # Detrend the data and create the orthogonal detrending basis
     if detrend_order > 0:
+        wth = wth0
+    else:
         wth = np.zeros((detrend_order + 1, ntime), dtype="float64")
         wth[0, :] = wth0
-    else:
-        wth = wth0
 
     for i in range(detrend_order):
         f = wth[i, :] * tt / (2 * np.pi)
