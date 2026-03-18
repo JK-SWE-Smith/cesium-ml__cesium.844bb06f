@@ -202,13 +202,14 @@ def rescale_lomb_model(norm_model, mmean, mscale):
 
 def lprob2sigma(lprob):
     """Translate a log_e(probability) to units of Gaussian sigmas."""
-    if lprob > -36.0:
-        sigma = stats.norm.ppf(1.0 - 0.5 * np.exp(lprob))
-    else:
-        sigma = np.sqrt(np.log(2.0 / np.pi) - 2.0 * np.log(8.2) - 2.0 * lprob)
-        f = 0.5 * np.log(2.0 / np.pi) - 0.5 * sigma**2 - np.log(sigma) - lprob
-        sigma += f / (sigma + 1.0 / sigma)
-    return sigma
+    p = np.exp(lprob)
+    # For p <= 0 or p >= 1, handle edge cases
+    if p <= 0:
+        return np.inf
+    if p >= 1:
+        return 0.0
+    # Use the inverse normal CDF
+    return -stats.norm.ppf(p)
 
 
 def fit_lomb_scargle(
