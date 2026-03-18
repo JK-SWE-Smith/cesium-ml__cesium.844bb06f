@@ -301,7 +301,7 @@ def qso_fit(time, data, error, filter="g", mag0=19.0, sys_err=0.0, return_model=
     # __init__.py and qso_extractor.py
     out_dict["log_chi2_qsonu"] = np.log(out_dict["chi2_qso/nu"])
     out_dict["log_chi2nuNULL_chi2nu"] = np.log(
-        out_dict["chi2_qso/nu_NULL"] / out_dict["chi2_qso/nu"]
+        out_dict["chi2_qso/nu"] / out_dict["chi2_qso/nu_NULL"]
     )
     # ---
 
