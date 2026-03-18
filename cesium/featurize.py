@@ -66,12 +66,11 @@ def featurize_single_ts(
         if custom_functions:
             # If values in custom_functions are functions, add calls to graph
             if all(hasattr(v, "__call__") for v in custom_functions.values()):
+                feature_graph.update(custom_functions)
+            else:
                 feature_graph.update(
                     {feat: f(t_i, m_i, e_i) for feat, f in custom_functions.items()}
                 )
-            # Otherwise, custom_functions is another dask graph
-            else:
-                feature_graph.update(custom_functions)
 
         def noop(e, tb):
             pass
@@ -435,21 +434,6 @@ def save_featureset(fset, path, **kwargs):
     """
     # Transpose to properly handle MultiIndex columns
     kwargs["features"] = fset.T
-
-    for k, v in kwargs.items():
-        if isinstance(v, pd.DataFrame):
-            arr = v.to_records()
-            dt_list = arr.dtype.descr
-            # Change type of indices from object to str
-            for i, (name, dt) in enumerate(dt_list):
-                if dt.endswith("O"):
-                    size = max(len(str(x)) for x in arr[name])
-                    dt_list[i] = (name, f"U{size}")
-            kwargs[k] = arr.astype(dt_list)
-
-        # Ignore null values, e.g. for unlabeled data
-        if all(el is None for el in v):
-            kwargs[k] = []
 
     # Bypass savez to allow for `allow_pickle` keyword
     # See also https://github.com/numpy/numpy/pull/27335
