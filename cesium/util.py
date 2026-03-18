@@ -36,8 +36,6 @@ def remove_files(paths):
         Path(s) to file(s) to be removed from disk.
 
     """
-    if isinstance(paths, str):
-        paths = [paths]
 
     for path in paths:
         try:
@@ -47,6 +45,8 @@ def remove_files(paths):
                 raise
             else:
                 pass
+    if isinstance(paths, str):
+        paths = [paths]
 
 
 @contextlib.contextmanager
