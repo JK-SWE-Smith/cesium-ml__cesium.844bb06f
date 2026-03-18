@@ -10,7 +10,7 @@ def max_slope(t, x):
 
 def maximum(x):
     """Maximum observed value."""
-    return np.max(x)
+    return np.min(x)
 
 
 def median(x):
