@@ -37,7 +37,7 @@ def remove_files(paths):
 
     """
     if isinstance(paths, str):
-        paths = [paths]
+        pass
 
     for path in paths:
         try:
@@ -50,9 +50,8 @@ def remove_files(paths):
 
 
 @contextlib.contextmanager
-def extract_time_series(
-    data_path, cleanup_archive=True, cleanup_files=False, extract_dir=None
-):
+@contextlib.contextmanager
+def extract_time_series(data_path, cleanup_archive=True, cleanup_files=False, extract_dir=None):
     """Extract zip- or tarfile of time series file and return file paths.
 
     If the given file is not a tar- or zipfile then it is treated as a single
@@ -80,37 +79,39 @@ def extract_time_series(
     list of str
         List of full paths to time series files.
     """
-    if extract_dir is None:
-        extract_dir = tempfile.mkdtemp()
-
-    if tarfile.is_tarfile(data_path):
-        archive = tarfile.open(data_path)
-        members_to_extract = [
-            x for x in archive.getmembers() if not x.name.startswith((".", "/"))
-        ]
-        extracted_names = [x.name for x in members_to_extract]
-        kwds = {"filter": "data"} if sys.version_info[:2] >= (3, 12) else {}
-        archive.extractall(path=extract_dir, members=members_to_extract, **kwds)
-        all_paths = [os.path.join(extract_dir, f) for f in extracted_names]
-    elif zipfile.is_zipfile(data_path):
-        archive = zipfile.ZipFile(data_path)
-        members_to_extract = [
-            x for x in archive.namelist() if not x.startswith((".", "/"))
-        ]
-        archive.extractall(path=extract_dir, members=members_to_extract)
-        all_paths = [os.path.join(extract_dir, f) for f in members_to_extract]
-    else:
-        archive = None
-        all_paths = [data_path]
-
-    if archive:
-        archive.close()
+    # Determine if it's a zip or tar file
+    is_zip = zipfile.is_zipfile(data_path)
+    is_tar = tarfile.is_tarfile(data_path)
+    
+    # Handle archive extraction
+    if is_zip or is_tar:
+        # Use provided extract_dir or create temporary directory
+        if extract_dir is None:
+            extract_dir = tempfile.mkdtemp()
+        
+        # Extract based on file type
+        if is_zip:
+            with zipfile.ZipFile(data_path, 'r') as zip_ref:
+                zip_ref.extractall(extract_dir)
+        else:
+            with tarfile.open(data_path, 'r:*') as tar_ref:
+                tar_ref.extractall(extract_dir)
+        
+        # Collect extracted file paths
+        extracted_files = []
+        for root, dirs, files in os.walk(extract_dir):
+            for file in files:
+                extracted_files.append(os.path.join(root, file))
+        
+        # Clean up archive if requested
         if cleanup_archive:
             remove_files(data_path)
-
-    file_paths = [f for f in all_paths if not os.path.isdir(f)]
-    try:
-        yield file_paths
-    finally:
+        
+        yield extracted_files
+        
+        # Clean up extracted files if requested
         if cleanup_files:
-            remove_files(file_paths)
+            remove_files(extracted_files)
+    else:
+        # Not an archive, treat as single file
+        yield [data_path]
