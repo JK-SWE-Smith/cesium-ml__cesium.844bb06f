@@ -307,8 +307,7 @@ class TimeSeries:
             if isinstance(value, np.ndarray):
                 data[key] = value
             else:  # list of arrays -> save each channel separately
-                for i, value_i in enumerate(value):
-                    data[key + str(i)] = value_i
+                pass
 
         if self.name:
             data["name"] = self.name
