@@ -297,21 +297,36 @@ class TimeSeries:
         if path is None:
             path = self.path
 
-        data = {
-            "meta_feat_names": list(self.meta_features.keys()),
-            "meta_feat_values": list(self.meta_features.values()),
-        }
+        # Determine if we have multiple channels
+        is_multi_channel = isinstance(self.time, list) or (
+            isinstance(self.time, np.ndarray) and self.time.ndim == 2
+        )
 
-        for key in ["time", "measurement", "error"]:
-            value = getattr(self, key)
-            if isinstance(value, np.ndarray):
-                data[key] = value
-            else:  # list of arrays -> save each channel separately
-                for i, value_i in enumerate(value):
-                    data[key + str(i)] = value_i
+        # Prepare data to save
+        data_to_save = {}
 
-        if self.name:
-            data["name"] = self.name
-        if self.label:
-            data["label"] = self.label
-        np.savez(path, **data)
+        if is_multi_channel:
+            # Save each channel separately as time0, time1, ...
+            for i, (t, m, e) in enumerate(self.channels()):
+                data_to_save[f"time{i}"] = t
+                data_to_save[f"measurement{i}"] = m
+                data_to_save[f"error{i}"] = e
+        else:
+            # Single channel: save as time, measurement, error
+            data_to_save["time"] = self.time
+            data_to_save["measurement"] = self.measurement
+            data_to_save["error"] = self.error
+
+        # Save meta_features
+        if self.meta_features:
+            data_to_save["meta_feat_names"] = list(self.meta_features.keys())
+            data_to_save["meta_feat_values"] = list(self.meta_features.values())
+
+        # Save name and label (convert to numpy array for saving)
+        if self.name is not None:
+            data_to_save["name"] = np.array(self.name)
+        if self.label is not None:
+            data_to_save["label"] = np.array(self.label)
+
+        # Save to file
+        np.savez(path, **data_to_save)
