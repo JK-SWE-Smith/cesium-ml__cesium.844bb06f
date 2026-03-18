@@ -56,4 +56,4 @@ def get_model_phi1_phi2(model):
     Ratio of distances between the second minimum and first maximum, and the
     second minimum and second maximum, of the fitted Lomb-Scargle model.
     """
-    return model["phi1_phi2"]
+    return model["phi1"]
