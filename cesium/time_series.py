@@ -177,21 +177,18 @@ class TimeSeries:
         elif m is None:
             m = _default_values_like(t, value=np.nan)
 
-        # If m is 1-dimensional, so are t and e
         if _ndim(m) == 1:
             self.n_channels = 1
             if t is None:
                 t = _default_values_like(m, upper=DEFAULT_MAX_TIME)
             if e is None:
                 e = _default_values_like(m, value=DEFAULT_ERROR_VALUE)
-        # If m is 2-dimensional, t and e could be 1d or 2d; default is 1d
         elif isinstance(m, np.ndarray) and m.ndim == 2:
             self.n_channels = len(m)
             if t is None:
                 t = _default_values_like(m[0], upper=DEFAULT_MAX_TIME)
             if e is None:
                 e = _default_values_like(m[0], value=DEFAULT_ERROR_VALUE)
-        # If m is ragged (list of 1d arrays), t and e should also be ragged
         elif _ndim(m) == 2:
             self.n_channels = len(m)
             if t is None:
@@ -204,7 +201,7 @@ class TimeSeries:
         self.time = _make_array_if_possible(t)
         self.measurement = _make_array_if_possible(m)
         self.error = _make_array_if_possible(e)
-        self.sort()  # re-order by time before broadcasting
+        self.sort()
 
         if _ndim(self.time) == 1 and _ndim(self.measurement) == 2:
             if isinstance(self.measurement, np.ndarray):
@@ -265,14 +262,14 @@ class TimeSeries:
             if _ndim(self.measurement) == 1:
                 self.measurement = self.measurement[inds]
             else:
-                for i in range(len(self.measurement)):
+                for i in range(len(self.time)):
                     self.measurement[i] = self.measurement[i][inds]
             if _ndim(self.error) == 1:
                 self.error = self.error[inds]
             else:
-                for i in range(len(self.error)):
+                for i in range(len(self.time)):
                     self.error[i] = self.error[i][inds]
-        else:  # if time is 2d, so are measurement and error
+        else:
             for i in range(len(self.time)):
                 inds = np.argsort(self.time[i])
                 self.time[i] = self.time[i][inds]
@@ -306,7 +303,7 @@ class TimeSeries:
             value = getattr(self, key)
             if isinstance(value, np.ndarray):
                 data[key] = value
-            else:  # list of arrays -> save each channel separately
+            else:
                 for i, value_i in enumerate(value):
                     data[key + str(i)] = value_i
 
