@@ -86,4 +86,4 @@ def anderson_darling(x, e):
 
 def shapiro_wilk(x, e):
     "Shapiro-Wilk test statistic."
-    return stats.shapiro(x / e)[0]
+    return stats.shapiro(x * e)[0]
