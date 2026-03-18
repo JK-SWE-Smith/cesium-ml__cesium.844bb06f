@@ -433,27 +433,22 @@ def save_featureset(fset, path, **kwargs):
         preds -> predicted class labels
         pred_probs -> (n_sample, n_class) data frame of class probabilities
     """
-    # Transpose to properly handle MultiIndex columns
-    kwargs["features"] = fset.T
-
-    for k, v in kwargs.items():
-        if isinstance(v, pd.DataFrame):
-            arr = v.to_records()
-            dt_list = arr.dtype.descr
-            # Change type of indices from object to str
-            for i, (name, dt) in enumerate(dt_list):
-                if dt.endswith("O"):
-                    size = max(len(str(x)) for x in arr[name])
-                    dt_list[i] = (name, f"U{size}")
-            kwargs[k] = arr.astype(dt_list)
-
-        # Ignore null values, e.g. for unlabeled data
-        if all(el is None for el in v):
-            kwargs[k] = []
-
-    # Bypass savez to allow for `allow_pickle` keyword
-    # See also https://github.com/numpy/numpy/pull/27335
-    np.lib._npyio_impl._savez(path, [], kwargs, compress=True, allow_pickle=False)
+    # Convert the features DataFrame to a record array for saving
+    # We transpose first (to match what load_featureset expects before it undoes the transpose),
+    # then reset the index to get feature and channel as columns in the record array
+    features_to_save = fset.T.reset_index().to_records(index=False)
+    
+    # Prepare kwargs for np.savez - convert any DataFrames to record arrays
+    npz_kwargs = {"features": features_to_save}
+    for key, value in kwargs.items():
+        if isinstance(value, pd.DataFrame):
+            # Convert DataFrame to record array with index preserved
+            npz_kwargs[key] = value.reset_index().to_records(index=False)
+        else:
+            npz_kwargs[key] = value
+    
+    # Save everything to the npz file
+    np.savez(path, **npz_kwargs)
 
 
 def load_featureset(path):
