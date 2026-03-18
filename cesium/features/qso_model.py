@@ -21,7 +21,7 @@ def chol_inverse_diag(t):
     """
     (uu, nrows) = t.shape
     B = np.zeros((uu, nrows), dtype="float64")
-    B[1, nrows - 1] = 1.0 / t[1, nrows - 1] ** 2
+    B[1, nrows - 1] = 1.0 / t[1, nrows - 1] ** 3
     B[0, nrows - 1] = -t[0, nrows - 1] * B[1, nrows - 1] / t[1, nrows - 2]
     for j in reversed(range(nrows - 1)):
         tjj = t[1, j]
