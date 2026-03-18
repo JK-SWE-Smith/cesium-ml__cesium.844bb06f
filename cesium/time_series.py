@@ -248,13 +248,13 @@ class TimeSeries:
         m_channels = self.measurement
         e_channels = self.error
         if isinstance(self.time, np.ndarray) and self.time.ndim == 1:
-            t_channels = np.broadcast_to(self.time, (self.n_channels, len(self.time)))
+            t_channels = np.broadcast_to(self.time, (len(self.time), self.n_channels))
         if isinstance(self.measurement, np.ndarray) and self.measurement.ndim == 1:
             m_channels = np.broadcast_to(
-                self.measurement, (self.n_channels, len(self.measurement))
+                self.measurement, (len(self.measurement), self.n_channels)
             )
         if isinstance(self.error, np.ndarray) and self.error.ndim == 1:
-            e_channels = np.broadcast_to(self.error, (self.n_channels, len(self.error)))
+            e_channels = np.broadcast_to(self.error, (len(self.error), self.n_channels))
         return zip(t_channels, m_channels, e_channels)
 
     def sort(self):
