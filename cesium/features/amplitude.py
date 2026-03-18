@@ -7,6 +7,8 @@ def amplitude(x):
 
 
 # TODO old comment did not match code; is this the quantity we want to compute?
+import numpy as np
+
 def percent_amplitude(x, base=10.0, exponent=-0.4):
     """Returns the largest distance from the median value, measured
     as a percentage of the median.
@@ -18,8 +20,8 @@ def percent_amplitude(x, base=10.0, exponent=-0.4):
     linear_scale_data = base ** (exponent * x)
     y_max = np.max(linear_scale_data)
     y_min = np.min(linear_scale_data)
-    y_med = np.median(linear_scale_data)
-    return max(abs((y_max - y_med) / y_med), abs((y_med - y_min) / y_med))
+    y_mean = np.mean(linear_scale_data)
+    return max(abs((y_max - y_mean) / y_mean), abs((y_mean - y_min) / y_mean))
 
 
 def percent_difference_flux_percentile(x, base=10.0, exponent=-0.4):
