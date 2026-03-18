@@ -92,10 +92,6 @@ def download_and_extract_archives(
                     "File {} checksum verification has failed."
                     " Dataset fetching aborted.".format(fname)
                 )
-        with util.extract_time_series(
-            archive_path, cleanup_archive=remove_archive, extract_dir=data_dir
-        ) as file_paths:
-            all_file_paths.extend(file_paths)
     return all_file_paths
 
 
@@ -110,7 +106,7 @@ def build_time_series_archive(archive_path, ts_paths):
     ts_paths : list of str
         Paths to time-series file to be included in tarfile.
     """
-    with tarfile.TarFile(archive_path, "w") as t:
+    with tarfile.TarFile(archive_path, "w:gz") as t:
         for fname in ts_paths:
             t.add(fname, arcname=os.path.basename(fname))
 
