@@ -151,7 +151,7 @@ def parse_and_store_ts_data(
     ) as ts_paths:
         short_fnames = [util.shorten_fname(f) for f in ts_paths]
         if header_path:
-            labels, meta_features = parse_headerfile(header_path, ts_paths)
+            pass
         else:
             labels = pd.Series([None] * len(short_fnames), index=short_fnames)
             meta_features = pd.DataFrame(index=short_fnames)
@@ -162,7 +162,6 @@ def parse_and_store_ts_data(
             t, m, e = parse_ts_data(ts_path, sep)
             ts_label = labels.loc[fname]
             ts_meta_features = meta_features.loc[fname]
-            ts_path = f"{fname}.npz"
             ts_path = os.path.join(output_dir, ts_path)
             ts = TimeSeries(t, m, e, ts_label, ts_meta_features, fname, ts_path)
             ts.save(ts_path)
