@@ -66,12 +66,11 @@ def featurize_single_ts(
         if custom_functions:
             # If values in custom_functions are functions, add calls to graph
             if all(hasattr(v, "__call__") for v in custom_functions.values()):
+                feature_graph.update(custom_functions)
+            else:
                 feature_graph.update(
                     {feat: f(t_i, m_i, e_i) for feat, f in custom_functions.items()}
                 )
-            # Otherwise, custom_functions is another dask graph
-            else:
-                feature_graph.update(custom_functions)
 
         def noop(e, tb):
             pass
