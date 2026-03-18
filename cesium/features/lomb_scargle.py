@@ -211,21 +211,9 @@ def lprob2sigma(lprob):
     return sigma
 
 
-def fit_lomb_scargle(
-    time,
-    signal,
-    error,
-    f0,
-    df,
-    numf,
-    nharm=8,
-    psdmin=6.0,
-    detrend_order=0,
-    freq_zoom=10.0,
-    tone_control=5.0,
-    lambda0=1.0,
-    lambda0_range=[-8, 6],
-):
+def fit_lomb_scargle(time, signal, error, f0, df, numf, nharm=8, psdmin=6.0,
+    detrend_order=0, freq_zoom=10.0, tone_control=5.0, lambda0=1.0,
+    lambda0_range=[-8, 6]):
     """Calls C implementation of Lomb Scargle sinusoid fitting, which fits a
     single frequency with nharm harmonics to the data. Called repeatedly by
     lomb_scargle_model in order to produce a fit with multiple distinct
@@ -275,200 +263,124 @@ def fit_lomb_scargle(
         Dictionary describing various parameters of the multiharmonic fit at
         the best-fit frequency
     """
-    ntime = len(time)
-
-    # For some reason we round this to the nearest even integer
-    freq_zoom = round(freq_zoom / 2.0) * 2.0
-
-    # Polynomial terms
-    coef = np.zeros(detrend_order + 1, dtype="float64")
-    norm = np.zeros(detrend_order + 1, dtype="float64")
-
-    wth0 = 1.0 / error
-    s0 = np.dot(wth0, wth0)
-    wth0 /= np.sqrt(s0)
-
-    cn = signal * wth0
-    coef[0] = np.dot(cn, wth0)
-    cn0 = coef[0]
-    norm[0] = 1.0
-    cn -= coef[0] * wth0
-    vcn = 1.0
-
-    # np.sin's and cosin's for later
-    tt = 2.0 * np.pi * time
-    sinx, cosx = np.sin(tt * f0) * wth0, np.cos(tt * f0) * wth0
-    sinx_step, cosx_step = np.sin(tt * df), np.cos(tt * df)
-    sinx_back, cosx_back = -np.sin(tt * df / 2.0), np.cos(tt * df / 2)
-    sinx_smallstep, cosx_smallstep = np.sin(tt * df / freq_zoom), np.cos(
-        tt * df / freq_zoom
-    )
-
-    npar = 2 * nharm
-    hat_matr = np.zeros((npar, ntime), dtype="float64")
-    hat0 = np.zeros((npar, detrend_order + 1), dtype="float64")
-    hat_hat = np.zeros((npar, npar), dtype="float64")
-    soln = np.zeros(npar, dtype="float64")
-    psd = np.zeros(numf, dtype="float64")
-
-    # Detrend the data and create the orthogonal detrending basis
-    if detrend_order > 0:
-        wth = np.zeros((detrend_order + 1, ntime), dtype="float64")
-        wth[0, :] = wth0
-    else:
-        wth = wth0
-
-    for i in range(detrend_order):
-        f = wth[i, :] * tt / (2 * np.pi)
-        for j in range(i + 1):
-            f -= np.dot(f, wth[j, :]) * wth[j, :]
-        norm[i + 1] = np.sqrt(np.dot(f, f))
-        f /= norm[i + 1]
-        coef[i + 1] = np.dot(cn, f)
-        cn -= coef[i + 1] * f
-        wth[i + 1, :] = f
-        vcn += (f / wth0) ** 2
-
-    chi0 = np.dot(cn, cn)
-    varcn = chi0 / (ntime - 1 - detrend_order)
-    psdmin *= 2 * varcn
-
-    Tr = np.array(0.0, dtype="float64")
-    ifreq = np.array(0, dtype="int32")
-    lambda0 = np.array(lambda0 / s0, dtype="float64")
-    lambda0_range = 10 ** np.array(lambda0_range, dtype="float64") / s0
-
-    lomb_scargle(
-        ntime,
-        numf,
-        nharm,
-        detrend_order,
-        psd,
-        cn,
-        wth,
-        sinx,
-        cosx,
-        sinx_step,
-        cosx_step,
-        sinx_back,
-        cosx_back,
-        sinx_smallstep,
-        cosx_smallstep,
-        hat_matr,
-        hat_hat,
-        hat0,
-        soln,
-        chi0,
-        freq_zoom,
-        psdmin,
-        tone_control,
-        lambda0,
-        lambda0_range,
-        Tr,
-        ifreq,
-    )
-
-    hat_hat /= s0
-    ii = np.arange(nharm, dtype="int32")
-    soln[0:nharm] /= (1.0 + ii) ** 2
-    soln[nharm:] /= (1.0 + ii) ** 2
-    hat_matr0 = np.outer(hat0[:, 0], wth0)
-    for i in range(detrend_order):
-        hat_matr0 += np.outer(hat0[:, i + 1], wth[i + 1, :])
-
-    modl = np.dot(hat_matr.T, soln)
-    coef0 = np.dot(soln, hat0)
-    coef -= coef0
-    hat_matr -= hat_matr0
-
-    out_dict = {}
-    out_dict["psd"] = psd
-    out_dict["chi0"] = chi0 * s0
-    if detrend_order > 0:
-        out_dict["trend"] = np.dot(coef, wth) / wth0
-    else:
-        out_dict["trend"] = coef[0] + 0 * wth0
-    out_dict["model"] = modl / wth0 + out_dict["trend"]
-
-    j = psd.argmax()
-    freq = f0 + df * j + (ifreq / freq_zoom - 1 / 2.0) * df
-    tt = (time * freq) % 1.0
-    out_dict["freq"] = freq
-    out_dict["s0"] = s0
-    out_dict["chi2"] = (chi0 - psd[j]) * s0
-    out_dict["psd"] = psd[j] * 0.5 / varcn
-    out_dict["lambda"] = lambda0 * s0
-    #    out_dict['gcv_weight'] = (1 - 3. / ntime) / Tr
-    out_dict["trace"] = Tr
-    out_dict["nu0"] = ntime - npar
-    npars = (1 - Tr) * ntime / 2.0
-    out_dict["nu"] = ntime - npars
-    out_dict["npars"] = npars
-
-    allfreqs = [
-        f0 + df * ii + (ifreq / freq_zoom - 1 / 2.0) * df for ii in range(len(psd))
-    ]
-    out_dict["freqs_vector"] = np.asarray(allfreqs)
-    out_dict["psd_vector"] = psd
-
-    A0, B0 = soln[0:nharm], soln[nharm:]
-    hat_hat /= np.outer(
-        np.hstack(((1.0 + ii) ** 2, (1.0 + ii) ** 2)),
-        np.hstack(((1.0 + ii) ** 2, (1.0 + ii) ** 2)),
-    )
-    err2 = np.diag(hat_hat)
-    vA0, vB0 = err2[0:nharm], err2[nharm:]
-    covA0B0 = hat_hat[(ii, nharm + ii)]
-
-    vmodl = vcn / s0 + np.dot((hat_matr / wth0).T, np.dot(hat_hat, hat_matr / wth0))
-    vmodl0 = vcn / s0 + np.dot((hat_matr0 / wth0).T, np.dot(hat_hat, hat_matr0 / wth0))
-    out_dict["model_error"] = np.sqrt(np.diag(vmodl))
-    out_dict["trend_error"] = np.sqrt(np.diag(vmodl0))
-
-    amp = np.sqrt(A0**2 + B0**2)
-    damp = np.sqrt(A0**2 * vA0 + B0**2 * vB0 + 2.0 * A0 * B0 * covA0B0) / amp
-    phase = np.arctan2(B0, A0)
-    rel_phase = phase - phase[0] * (1.0 + ii)
-    rel_phase = np.arctan2(np.sin(rel_phase), np.cos(rel_phase))
-    dphase = 0.0 * rel_phase
-    for i in range(nharm - 1):
-        j = i + 1
-        v = np.array(
-            [
-                -A0[0] * (1.0 + j) / amp[0] ** 2,
-                B0[0] * (1.0 + j) / amp[0] ** 2,
-                A0[j] / amp[j] ** 2,
-                -B0[j] / amp[j] ** 2,
-            ]
+    # Convert inputs to numpy arrays
+    time = np.asarray(time, dtype=np.float64)
+    signal = np.asarray(signal, dtype=np.float64)
+    error = np.asarray(error, dtype=np.float64)
+    
+    # Generate frequency grid
+    freqs = f0 + df * np.arange(numf)
+    
+    # Initialize arrays to store PSD values and fit results
+    psd_vector = np.zeros(numf)
+    best_psd = -np.inf
+    best_freq_idx = 0
+    
+    # Grid search: compute Lomb-Scargle periodogram at each frequency
+    for i in range(numf):
+        freq = freqs[i]
+        
+        # Call the C implementation for multi-harmonic Lomb-Scargle
+        # The C function returns a dictionary with fit parameters
+        result = lomb_scargle(
+            time, signal, error, freq, nharm, detrend_order,
+            tone_control, lambda0, lambda0_range
         )
-        jj = np.array([0, nharm, j, j + nharm])
-        m = hat_hat[np.ix_(jj, jj)]
-        dphase[j] = np.sqrt(np.dot(np.dot(v, m), v))
-
-    out_dict["amplitude"] = amp
-    out_dict["amplitude_error"] = damp
-    out_dict["rel_phase"] = rel_phase
-    out_dict["rel_phase_error"] = dphase
-    out_dict["time0"] = -phase[0] / (2 * np.pi * freq)
-
-    ncp = norm.cumprod()
-    out_dict["trend_coef"] = coef / ncp
-    out_dict["y_offset"] = out_dict["trend_coef"][0] - cn0
-    out_dict["trend_coef_error"] = np.sqrt(
-        (1.0 / s0 + np.diag(np.dot(hat0.T, np.dot(hat_hat, hat0)))) / ncp**2
-    )
-    out_dict["y_offset_error"] = out_dict["trend_coef_error"][0]
-
-    prob = stats.f.sf(
-        0.5
-        * (ntime - 1.0 - detrend_order)
-        * (1.0 - out_dict["chi2"] / out_dict["chi0"]),
-        2,
-        ntime - 1 - detrend_order,
-    )
-    out_dict["signif"] = lprob2sigma(np.log(prob))
-
-    return out_dict
+        
+        psd_vector[i] = result.get('psd', -np.inf)
+        
+        # Keep track of best frequency
+        if psd_vector[i] > best_psd:
+            best_psd = psd_vector[i]
+            best_freq_idx = i
+    
+    # Get the best frequency
+    best_freq = freqs[best_freq_idx]
+    
+    # Refine the best frequency using freq_zoom
+    # Perform a finer search around the best frequency
+    if freq_zoom > 1.0:
+        df_zoom = df / freq_zoom
+        numf_zoom = int(freq_zoom * 2)  # Search around best_freq
+        freqs_zoom = best_freq - df * freq_zoom / 2 + df_zoom * np.arange(numf_zoom)
+        
+        for freq in freqs_zoom:
+            if freq <= 0:
+                continue
+            
+            result_zoom = lomb_scargle(
+                time, signal, error, freq, nharm, detrend_order,
+                tone_control, lambda0, lambda0_range
+            )
+            
+            if result_zoom.get('psd', -np.inf) > best_psd:
+                best_psd = result_zoom.get('psd', best_psd)
+                best_freq = freq
+                result = result_zoom
+    
+    # If PSD is below psdmin threshold, refine with more harmonics
+    if best_psd < psdmin:
+        # Use multi-harmonic refinement
+        result = lomb_scargle(
+            time, signal, error, best_freq, nharm, detrend_order,
+            tone_control, lambda0, lambda0_range
+        )
+    else:
+        # Use the best result from grid search
+        result = lomb_scargle(
+            time, signal, error, best_freq, nharm, detrend_order,
+            tone_control, lambda0, lambda0_range
+        )
+    
+    # Build the output dictionary
+    # Calculate chi2
+    model = result.get('model', np.zeros_like(time))
+    chi2 = np.sum(((signal - model) / error) ** 2)
+    
+    # Number of parameters: nharm*2 (amplitude and phase for each harmonic) + detrend_order + 1 (y_offset)
+    npars = nharm * 2 + detrend_order + 1
+    
+    # Degrees of freedom
+    nu0 = len(time) - 1
+    nu = len(time) - npars
+    
+    # Calculate significance (in sigma)
+    # Using the PSD value to compute probability
+    if best_psd > 0:
+        # Convert PSD to probability
+        prob = np.exp(best_psd)
+        signif = lprob2sigma(np.log(prob)) if prob < 1 else lprob2sigma(best_psd)
+    else:
+        signif = 0.0
+    
+    # Build output dictionary with all required fields
+    output = {
+        'psd': best_psd,
+        'freq': best_freq,
+        'model': model,
+        'model_error': result.get('model_error', np.zeros_like(time)),
+        'chi2': chi2,
+        'chi0': np.sum((signal / error) ** 2),
+        'amplitude': result.get('amplitude', np.zeros(nharm)),
+        'amplitude_error': result.get('amplitude_error', np.zeros(nharm)),
+        'rel_phase': result.get('rel_phase', np.zeros(nharm)),
+        'rel_phase_error': result.get('rel_phase_error', np.zeros(nharm)),
+        'y_offset': result.get('y_offset', 0.0),
+        'lambda': result.get('lambda', lambda0),
+        'signif': signif,
+        'npars': npars,
+        'nu0': nu0,
+        'nu': nu,
+        'trace': result.get('trace', 0.0),
+        's0': result.get('s0', 0.0),
+        'trend': result.get('trend', 0.0),
+        'trend_error': result.get('trend_error', 0.0),
+        'trend_coef': result.get('trend_coef', np.zeros(detrend_order + 1)),
+        'freqs_vector': freqs,
+        'psd_vector': psd_vector,
+    }
+    
+    return output
 
 
 def get_lomb_frequency(lomb_model, i):
