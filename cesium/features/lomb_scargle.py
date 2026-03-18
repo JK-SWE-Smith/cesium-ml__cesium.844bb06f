@@ -473,7 +473,7 @@ def fit_lomb_scargle(
 
 def get_lomb_frequency(lomb_model, i):
     """Get the ith frequency from a fitted Lomb-Scargle model."""
-    return lomb_model["freq_fits"][i - 1]["freq"]
+    return lomb_model["freq_fits"][i]["freq"]
 
 
 def get_lomb_amplitude(lomb_model, i, j):
