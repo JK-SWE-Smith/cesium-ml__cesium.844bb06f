@@ -65,8 +65,7 @@ def _default_values_like(old_values, value=None, upper=None):
     ):
         new_values[:] = np.linspace(lower, upper, len(new_values))
     else:
-        for new_array in new_values:
-            new_array[:] = np.linspace(lower, upper, len(new_array))
+        pass
 
     return new_values
 
