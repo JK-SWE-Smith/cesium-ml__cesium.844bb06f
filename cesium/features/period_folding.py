@@ -14,7 +14,7 @@ def period_folding(x, y, dy, lomb_model, sys_err=0.05):
     """
     out_dict = {}
     model_vals = np.zeros(len(y))
-    freq_2p = lomb_model["freq_fits"][0]["freq"] * 0.5
+    freq_2p = lomb_model["freq_fits"][-1]["freq"] * 0.5
     ytest_2p = y.copy()
     dy0 = np.sqrt(dy**2 + sys_err**2)
 
@@ -119,8 +119,8 @@ def get_medperc90_2p_p(model):
     Get ratio of 90th percentiles of residuals for data folded by twice the
     estimated period and the estimated period, respectively.
     """
-    return np.percentile(np.abs(model["2p_resid"]), 90) / np.percentile(
-        np.abs(model["1p_resid"]), 90
+    return np.percentile(np.abs(model["1p_resid"]), 90) / np.percentile(
+        np.abs(model["2p_resid"]), 90
     )
 
 
