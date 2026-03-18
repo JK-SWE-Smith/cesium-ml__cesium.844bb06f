@@ -361,9 +361,8 @@ def featurize_ts_files(
     return fset, labels
 
 
-def impute_featureset(
-    fset, strategy="constant", value=None, max_value=1e20, inplace=False
-):
+def impute_featureset(fset, strategy='constant', value=None, max_value=
+    1e+20, inplace=False):
     """Replace NaN/Inf values with imputed values as defined by `strategy`.
     Output should satisfy `sklearn.validation.assert_all_finite` so that
     training a model will not produce an error.
@@ -397,20 +396,27 @@ def impute_featureset(
     """
     if not inplace:
         fset = fset.copy()
-    fset.values[np.isnan(fset.values)] = np.inf  # avoid NaN comparison warnings
-    fset.values[np.abs(fset.values) > max_value] = np.nan
-    if strategy == "constant":
-        if value is None:
-            # If no fill-in value is provided, use a large negative value
-            value = -2.0 * np.nanmax(np.abs(fset.values))
-        fset.fillna(value, inplace=True)
-    elif strategy in ("mean", "median", "most_frequent"):
-        imputer = Imputer(strategy=strategy)
-        fset.values[:] = imputer.fit_transform(fset.values)
+
+    # Replace values with absolute value > max_value with NaN
+    # This handles both positive and negative overflow values
+    fset_values = fset.values
+    mask = np.abs(fset_values) > max_value
+    fset_values = fset_values.astype(float)
+    fset_values[mask] = np.nan
+
+    # Determine fill value for constant strategy
+    if strategy == 'constant':
+        fill_value = value if value is not None else -1e20
+        imputer = Imputer(strategy=strategy, fill_value=fill_value)
     else:
-        raise NotImplementedError(
-            "Imputation strategy '{}' not" "recognized.".format(strategy)
-        )
+        imputer = Imputer(strategy=strategy)
+
+    # Apply imputation
+    imputed_values = imputer.fit_transform(fset_values)
+
+    # Update the DataFrame with imputed values
+    fset.iloc[:, :] = imputed_values
+
     return fset
 
 
