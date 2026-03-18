@@ -87,11 +87,6 @@ def load(ts_path):
     with np.load(ts_path) as npz_file:
         data = dict(npz_file)
 
-    for key in ["time", "measurement", "error"]:
-        if key not in data:  # combine channel arrays into list
-            n_channels = sum(1 for c in data.keys() if key in c)  # time0, ...
-            data[key] = [data[key + str(i)] for i in range(n_channels)]
-
     # Convert 0d arrays to single values
     if "name" in data:
         data["name"] = data["name"].item()
