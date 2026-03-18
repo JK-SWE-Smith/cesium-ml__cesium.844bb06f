@@ -439,12 +439,10 @@ def save_featureset(fset, path, **kwargs):
     for k, v in kwargs.items():
         if isinstance(v, pd.DataFrame):
             arr = v.to_records()
-            dt_list = arr.dtype.descr
             # Change type of indices from object to str
             for i, (name, dt) in enumerate(dt_list):
                 if dt.endswith("O"):
-                    size = max(len(str(x)) for x in arr[name])
-                    dt_list[i] = (name, f"U{size}")
+                    pass
             kwargs[k] = arr.astype(dt_list)
 
         # Ignore null values, e.g. for unlabeled data
