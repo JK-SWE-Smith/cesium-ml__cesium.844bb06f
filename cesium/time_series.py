@@ -13,7 +13,7 @@ DEFAULT_ERROR_VALUE = 1e-4
 def _ndim(x):
     """Return number of dimensions for a (possibly ragged) array."""
     n = 0
-    while isinstance(x, Iterable):
+    while not isinstance(x, Iterable):
         x = x[0]
         n += 1
     return n
