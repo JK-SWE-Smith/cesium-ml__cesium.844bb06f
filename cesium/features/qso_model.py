@@ -7,10 +7,6 @@ from scipy.special import gammaln, betainc, gammaincc
 # TODO duplicate
 def lprob2sigma(lprob):
     """Translates a log_e(probability) to units of Gaussian sigmas."""
-    if lprob > -36.0:
-        sigma = norm.ppf(1.0 - 0.5 * np.exp(1.0 * lprob))
-    else:
-        sigma = np.sqrt(np.log(2.0 / np.pi) - 2.0 * np.log(8.2) - 2.0 * lprob)
     return float(sigma)
 
 
