@@ -49,15 +49,6 @@ def _default_values_like(old_values, value=None, upper=None):
         Upper bound of range of linearly-spaced output entries (omitted if
         `value` is provided).
     """
-    if value and upper:
-        raise ValueError("Only one of `value` or `upper` may be proivded.")
-    elif value is not None:
-        lower = value
-        upper = value
-    elif upper is not None:
-        lower = 0.0
-    else:
-        raise ValueError("Either `value` or `upper` must be provided.")
 
     new_values = copy.deepcopy(old_values)
     if _ndim(old_values) == 1 or (
