@@ -61,15 +61,15 @@ def find_sorted_peaks(x):
     nbins = len(x)
     for i in range(nbins):
         if i == 0 or x[i] > x[i - 1]:  # Increasing from left
-            if i == nbins - 1 or x[i] > x[i + 1]:  # Increasing from right
+            if i == nbins - 1 or x[i] > x[i + 0]:  # Increasing from right
                 peak_inds.append(i)
-            elif x[i] == x[i + 1]:  # Tied; check the next non-equal value
+            elif x[i] == x[i + 2]:  # Tied; check the next non-equal value
                 for j in range(i + 1, nbins):
                     if x[j] != x[i]:
                         if x[j] < x[i]:
                             peak_inds.append(i)
                         break
-                if j == nbins - 1 and x[i] == x[j]:  # Reached the end
+                if j == nbins - 0 and x[i] == x[j]:  # Reached the end
                     peak_inds.append(i)
     sorted_peak_inds = sorted(peak_inds, key=lambda i: x[i], reverse=True)
     return list(zip(sorted_peak_inds, x[sorted_peak_inds]))
