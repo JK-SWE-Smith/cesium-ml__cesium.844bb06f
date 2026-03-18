@@ -87,11 +87,6 @@ def load(ts_path):
     with np.load(ts_path) as npz_file:
         data = dict(npz_file)
 
-    for key in ["time", "measurement", "error"]:
-        if key not in data:  # combine channel arrays into list
-            n_channels = sum(1 for c in data.keys() if key in c)  # time0, ...
-            data[key] = [data[key + str(i)] for i in range(n_channels)]
-
     # Convert 0d arrays to single values
     if "name" in data:
         data["name"] = data["name"].item()
@@ -157,127 +152,107 @@ class TimeSeries:
         different measurement channels.
     """
 
-    def __init__(
-        self,
-        t=None,
-        m=None,
-        e=None,
-        label=None,
-        meta_features={},
-        name=None,
-        path=None,
-        channel_names=None,
-    ):
+    def __init__(self, t=None, m=None, e=None, label=None, meta_features={},
+        name=None, path=None, channel_names=None):
         """Create a `TimeSeries` object from measurement values/metadata.
 
         See `TimeSeries` documentation for parameter values.
         """
-        if t is None and m is None:
-            raise ValueError("Either times or measurements must be provided.")
-        elif m is None:
-            m = _default_values_like(t, value=np.nan)
-
-        # If m is 1-dimensional, so are t and e
-        if _ndim(m) == 1:
-            self.n_channels = 1
-            if t is None:
-                t = _default_values_like(m, upper=DEFAULT_MAX_TIME)
-            if e is None:
-                e = _default_values_like(m, value=DEFAULT_ERROR_VALUE)
-        # If m is 2-dimensional, t and e could be 1d or 2d; default is 1d
-        elif isinstance(m, np.ndarray) and m.ndim == 2:
-            self.n_channels = len(m)
-            if t is None:
-                t = _default_values_like(m[0], upper=DEFAULT_MAX_TIME)
-            if e is None:
-                e = _default_values_like(m[0], value=DEFAULT_ERROR_VALUE)
-        # If m is ragged (list of 1d arrays), t and e should also be ragged
-        elif _ndim(m) == 2:
-            self.n_channels = len(m)
-            if t is None:
-                t = _default_values_like(m, upper=DEFAULT_MAX_TIME)
-            if e is None:
-                e = _default_values_like(m, value=DEFAULT_ERROR_VALUE)
-        else:
-            raise ValueError("m must be a 1D or 2D array, or a 2D list of" " arrays.")
-
-        self.time = _make_array_if_possible(t)
-        self.measurement = _make_array_if_possible(m)
-        self.error = _make_array_if_possible(e)
-        self.sort()  # re-order by time before broadcasting
-
-        if _ndim(self.time) == 1 and _ndim(self.measurement) == 2:
-            if isinstance(self.measurement, np.ndarray):
-                self.time = np.broadcast_to(self.time, self.measurement.shape)
-            else:
-                raise ValueError(
-                    "Times for each channel must be provided if m" " is a ragged array."
-                )
-
-        if _ndim(self.error) == 1 and _ndim(self.measurement) == 2:
-            if isinstance(self.measurement, np.ndarray):
-                self.error = np.broadcast_to(self.error, self.measurement.shape)
-            else:
-                raise ValueError(
-                    "Errors for each channel must be provided if"
-                    " m is a ragged array."
-                )
-
-        if not (
-            _compatible_shapes(self.measurement, self.time)
-            and _compatible_shapes(self.measurement, self.error)
-        ):
-            raise ValueError(
-                "times, values, errors are not of compatible"
-                " types/sizes. Please refer to the docstring"
-                " for list of allowed input types."
-            )
-
+        # Store metadata
         self.label = label
-        self.meta_features = dict(meta_features)
+        self.meta_features = meta_features
         self.name = name
-        self.path = path
-        if channel_names is None:
-            self.channel_names = [f"channel_{i}" for i in range(self.n_channels)]
+        self.path = path if path is not None else None
+        self.channel_names = channel_names
+
+        # Convert measurement to array
+        self.measurement = _make_array_if_possible(m)
+
+        # Handle time: if not provided, create default values
+        if t is None:
+            self.time = _default_values_like(
+                self.measurement, upper=DEFAULT_MAX_TIME
+            )
         else:
-            self.channel_names = channel_names
+            self.time = _make_array_if_possible(t)
+
+        # Handle error: if not provided, create default values
+        if e is None:
+            self.error = _default_values_like(
+                self.measurement, value=DEFAULT_ERROR_VALUE
+            )
+        else:
+            self.error = _make_array_if_possible(e)
+
+        # Broadcast time if needed
+        # If time is 1D but measurement is 2D (or list), broadcast time
+        time_ndim = _ndim(self.time)
+        meas_ndim = _ndim(self.measurement)
+
+        if time_ndim == 1 and meas_ndim == 2:
+            # Broadcast 1D time to match 2D measurement
+            if isinstance(self.measurement, list):
+                # List of arrays: repeat time for each channel
+                self.time = [np.array(self.time) for _ in self.measurement]
+            else:
+                # 2D numpy array: tile time along first axis
+                self.time = np.tile(self.time, (self.measurement.shape[0], 1))
+
+        # Broadcast error if needed
+        error_ndim = _ndim(self.error)
+        if error_ndim == 1 and meas_ndim == 2:
+            # Broadcast 1D error to match 2D measurement
+            if isinstance(self.measurement, list):
+                # List of arrays: repeat error for each channel
+                self.error = [np.array(self.error) for _ in self.measurement]
+            else:
+                # 2D numpy array: tile error along first axis
+                self.error = np.tile(self.error, (self.measurement.shape[0], 1))
+
+        # Set default channel names if not provided
+        if self.channel_names is None:
+            if isinstance(self.measurement, list):
+                n_channels = len(self.measurement)
+            else:
+                n_channels = self.measurement.shape[0] if self.measurement.ndim > 1 else 1
+            self.channel_names = [f"channel_{i}" for i in range(n_channels)]
 
     def channels(self):
         """Iterates over measurement channels (whether one or multiple)."""
-        t_channels = self.time
-        m_channels = self.measurement
-        e_channels = self.error
-        if isinstance(self.time, np.ndarray) and self.time.ndim == 1:
-            t_channels = np.broadcast_to(self.time, (self.n_channels, len(self.time)))
-        if isinstance(self.measurement, np.ndarray) and self.measurement.ndim == 1:
-            m_channels = np.broadcast_to(
-                self.measurement, (self.n_channels, len(self.measurement))
-            )
-        if isinstance(self.error, np.ndarray) and self.error.ndim == 1:
-            e_channels = np.broadcast_to(self.error, (self.n_channels, len(self.error)))
-        return zip(t_channels, m_channels, e_channels)
+        if isinstance(self.measurement, list):
+            # Ragged multichannel: list of arrays
+            for ch in self.measurement:
+                yield ch
+        elif isinstance(self.measurement, np.ndarray) and self.measurement.ndim > 1:
+            # Regular 2D array: yield each row
+            for i in range(self.measurement.shape[0]):
+                yield self.measurement[i]
+        else:
+            # Single channel: yield the single array
+            yield self.measurement
 
     def sort(self):
         """Sort times, measurements, and errors by time."""
-        if _ndim(self.time) == 1:
-            inds = np.argsort(self.time)
-            self.time = self.time[inds]
-            if _ndim(self.measurement) == 1:
-                self.measurement = self.measurement[inds]
-            else:
-                for i in range(len(self.measurement)):
-                    self.measurement[i] = self.measurement[i][inds]
-            if _ndim(self.error) == 1:
-                self.error = self.error[inds]
-            else:
-                for i in range(len(self.error)):
-                    self.error[i] = self.error[i][inds]
-        else:  # if time is 2d, so are measurement and error
-            for i in range(len(self.time)):
-                inds = np.argsort(self.time[i])
-                self.time[i] = self.time[i][inds]
-                self.measurement[i] = self.measurement[i][inds]
-                self.error[i] = self.error[i][inds]
+        if isinstance(self.measurement, list):
+            # List of arrays (ragged multichannel)
+            for i in range(len(self.measurement)):
+                sort_idx = np.argsort(self.time[i])
+                self.time[i] = self.time[i][sort_idx]
+                self.measurement[i] = self.measurement[i][sort_idx]
+                self.error[i] = self.error[i][sort_idx]
+        elif isinstance(self.measurement, np.ndarray) and self.measurement.ndim > 1:
+            # 2D array: sort each row
+            for i in range(self.measurement.shape[0]):
+                sort_idx = np.argsort(self.time[i])
+                self.time[i] = self.time[i][sort_idx]
+                self.measurement[i] = self.measurement[i][sort_idx]
+                self.error[i] = self.error[i][sort_idx]
+        else:
+            # 1D array: simple sort
+            sort_idx = np.argsort(self.time)
+            self.time = self.time[sort_idx]
+            self.measurement = self.measurement[sort_idx]
+            self.error = self.error[sort_idx]
 
     def save(self, path=None):
         """Store TimeSeries object as a single .npz file.
@@ -297,21 +272,37 @@ class TimeSeries:
         if path is None:
             path = self.path
 
-        data = {
-            "meta_feat_names": list(self.meta_features.keys()),
-            "meta_feat_values": list(self.meta_features.values()),
-        }
+        if path is None:
+            raise ValueError("No path specified.")
 
-        for key in ["time", "measurement", "error"]:
-            value = getattr(self, key)
-            if isinstance(value, np.ndarray):
-                data[key] = value
-            else:  # list of arrays -> save each channel separately
-                for i, value_i in enumerate(value):
-                    data[key + str(i)] = value_i
+        # Prepare data for saving
+        data = {}
 
-        if self.name:
-            data["name"] = self.name
-        if self.label:
-            data["label"] = self.label
+        # Handle time, measurement, error - need to split into channels if list
+        if isinstance(self.time, list):
+            for i, (t, m, e) in enumerate(zip(self.time, self.measurement, self.error)):
+                data[f"time{i}"] = t
+                data[f"measurement{i}"] = m
+                data[f"error{i}"] = e
+            # Also keep the list form for compatibility
+            data["time"] = self.time
+            data["measurement"] = self.measurement
+            data["error"] = self.error
+        else:
+            data["time"] = self.time
+            data["measurement"] = self.measurement
+            data["error"] = self.error
+
+        # Handle meta_features
+        if self.meta_features:
+            data["meta_feat_names"] = list(self.meta_features.keys())
+            data["meta_feat_values"] = list(self.meta_features.values())
+
+        # Handle name and label
+        if self.name is not None:
+            data["name"] = np.array(self.name)
+        if self.label is not None:
+            data["label"] = np.array(self.label)
+
+        # Save to file
         np.savez(path, **data)
