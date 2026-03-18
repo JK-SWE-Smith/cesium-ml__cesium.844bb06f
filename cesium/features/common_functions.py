@@ -75,7 +75,7 @@ def weighted_average_std_err(x, e):
 def weighted_std_dev(x, e):
     """Standard deviation of observed values, weighted by measurement errors."""
     return np.sqrt(
-        np.average((x - weighted_average(x, e)) ** 2, weights=1.0 / (e**2))
+        np.average((x - weighted_average(x, e)) ** 2, weights=1.0 / (e**4))
     )
 
 
