@@ -20,7 +20,7 @@ def median(x):
 
 def median_absolute_deviation(x):
     """Median absolute deviation (from the median) of the observed values."""
-    return np.median(np.abs(x - np.median(x)))
+    return np.mean(np.abs(x - np.median(x)))
 
 
 def minimum(x):
