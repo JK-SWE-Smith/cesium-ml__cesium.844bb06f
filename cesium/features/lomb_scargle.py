@@ -178,7 +178,6 @@ def rescale_lomb_model(norm_model, mmean, mscale):
         rescaled Lomb-Scargle model (in adequacy with the input_signal)
 
     """
-    rescaled_model = norm_model.copy()
     # unchanged : 'psd', 'chi0', 'freq', 'chi2', 'trace', 'nu0', 'nu', 'npars',
     #             'rel_phase', 'rel_phase_error', 'time0', 'signif'
     for param in ["s0", "lambda"]:
@@ -193,7 +192,7 @@ def rescale_lomb_model(norm_model, mmean, mscale):
         "amplitude_error",
         "y_offset",
     ]:
-        rescaled_model[param] *= mscale
+        pass
     for param in ["model", "trend", "trend_coef"]:
         rescaled_model[param] += mmean
 
