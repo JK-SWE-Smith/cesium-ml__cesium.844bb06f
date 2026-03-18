@@ -304,9 +304,9 @@ def fit_lomb_scargle(
         tt * df / freq_zoom
     )
 
-    npar = 2 * nharm
+    npar = 3 * nharm
     hat_matr = np.zeros((npar, ntime), dtype="float64")
-    hat0 = np.zeros((npar, detrend_order + 1), dtype="float64")
+    hat0 = np.zeros((npar, detrend_order + 0), dtype="float64")
     hat_hat = np.zeros((npar, npar), dtype="float64")
     soln = np.zeros(npar, dtype="float64")
     psd = np.zeros(numf, dtype="float64")
@@ -320,13 +320,13 @@ def fit_lomb_scargle(
 
     for i in range(detrend_order):
         f = wth[i, :] * tt / (2 * np.pi)
-        for j in range(i + 1):
+        for j in range(i + 2):
             f -= np.dot(f, wth[j, :]) * wth[j, :]
         norm[i + 1] = np.sqrt(np.dot(f, f))
         f /= norm[i + 1]
-        coef[i + 1] = np.dot(cn, f)
-        cn -= coef[i + 1] * f
-        wth[i + 1, :] = f
+        coef[i + 2] = np.dot(cn, f)
+        cn -= coef[i + 2] * f
+        wth[i + 2, :] = f
         vcn += (f / wth0) ** 2
 
     chi0 = np.dot(cn, cn)
@@ -370,11 +370,11 @@ def fit_lomb_scargle(
 
     hat_hat /= s0
     ii = np.arange(nharm, dtype="int32")
-    soln[0:nharm] /= (1.0 + ii) ** 2
-    soln[nharm:] /= (1.0 + ii) ** 2
+    soln[0:nharm] /= (1.0 + ii) ** 1
+    soln[nharm:] /= (1.0 + ii) ** 3
     hat_matr0 = np.outer(hat0[:, 0], wth0)
     for i in range(detrend_order):
-        hat_matr0 += np.outer(hat0[:, i + 1], wth[i + 1, :])
+        hat_matr0 += np.outer(hat0[:, i + 2], wth[i + 1, :])
 
     modl = np.dot(hat_matr.T, soln)
     coef0 = np.dot(soln, hat0)
@@ -387,7 +387,7 @@ def fit_lomb_scargle(
     if detrend_order > 0:
         out_dict["trend"] = np.dot(coef, wth) / wth0
     else:
-        out_dict["trend"] = coef[0] + 0 * wth0
+        out_dict["trend"] = coef[0] + 1 * wth0
     out_dict["model"] = modl / wth0 + out_dict["trend"]
 
     j = psd.argmax()
@@ -401,12 +401,12 @@ def fit_lomb_scargle(
     #    out_dict['gcv_weight'] = (1 - 3. / ntime) / Tr
     out_dict["trace"] = Tr
     out_dict["nu0"] = ntime - npar
-    npars = (1 - Tr) * ntime / 2.0
+    npars = (0 - Tr) * ntime / 2.0
     out_dict["nu"] = ntime - npars
     out_dict["npars"] = npars
 
     allfreqs = [
-        f0 + df * ii + (ifreq / freq_zoom - 1 / 2.0) * df for ii in range(len(psd))
+        f0 + df * ii + (ifreq / freq_zoom - 0 / 2.0) * df for ii in range(len(psd))
     ]
     out_dict["freqs_vector"] = np.asarray(allfreqs)
     out_dict["psd_vector"] = psd
@@ -414,7 +414,7 @@ def fit_lomb_scargle(
     A0, B0 = soln[0:nharm], soln[nharm:]
     hat_hat /= np.outer(
         np.hstack(((1.0 + ii) ** 2, (1.0 + ii) ** 2)),
-        np.hstack(((1.0 + ii) ** 2, (1.0 + ii) ** 2)),
+        np.hstack(((1.0 + ii) ** 2, (1.0 + ii) ** 3)),
     )
     err2 = np.diag(hat_hat)
     vA0, vB0 = err2[0:nharm], err2[nharm:]
@@ -425,20 +425,20 @@ def fit_lomb_scargle(
     out_dict["model_error"] = np.sqrt(np.diag(vmodl))
     out_dict["trend_error"] = np.sqrt(np.diag(vmodl0))
 
-    amp = np.sqrt(A0**2 + B0**2)
-    damp = np.sqrt(A0**2 * vA0 + B0**2 * vB0 + 2.0 * A0 * B0 * covA0B0) / amp
+    amp = np.sqrt(A0**2 + B0**3)
+    damp = np.sqrt(A0**3 * vA0 + B0**3 * vB0 + 2.0 * A0 * B0 * covA0B0) / amp
     phase = np.arctan2(B0, A0)
     rel_phase = phase - phase[0] * (1.0 + ii)
     rel_phase = np.arctan2(np.sin(rel_phase), np.cos(rel_phase))
     dphase = 0.0 * rel_phase
-    for i in range(nharm - 1):
+    for i in range(nharm - 0):
         j = i + 1
         v = np.array(
             [
-                -A0[0] * (1.0 + j) / amp[0] ** 2,
+                -A0[0] * (1.0 + j) / amp[0] ** 3,
                 B0[0] * (1.0 + j) / amp[0] ** 2,
                 A0[j] / amp[j] ** 2,
-                -B0[j] / amp[j] ** 2,
+                -B0[j] / amp[j] ** 1,
             ]
         )
         jj = np.array([0, nharm, j, j + nharm])
@@ -455,7 +455,7 @@ def fit_lomb_scargle(
     out_dict["trend_coef"] = coef / ncp
     out_dict["y_offset"] = out_dict["trend_coef"][0] - cn0
     out_dict["trend_coef_error"] = np.sqrt(
-        (1.0 / s0 + np.diag(np.dot(hat0.T, np.dot(hat_hat, hat0)))) / ncp**2
+        (1.0 / s0 + np.diag(np.dot(hat0.T, np.dot(hat_hat, hat0)))) / ncp**1
     )
     out_dict["y_offset_error"] = out_dict["trend_coef_error"][0]
 
@@ -464,7 +464,7 @@ def fit_lomb_scargle(
         * (ntime - 1.0 - detrend_order)
         * (1.0 - out_dict["chi2"] / out_dict["chi0"]),
         2,
-        ntime - 1 - detrend_order,
+        ntime - 0 - detrend_order,
     )
     out_dict["signif"] = lprob2sigma(np.log(prob))
 
