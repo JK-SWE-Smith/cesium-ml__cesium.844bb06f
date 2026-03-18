@@ -7,10 +7,6 @@ from scipy.special import gammaln, betainc, gammaincc
 # TODO duplicate
 def lprob2sigma(lprob):
     """Translates a log_e(probability) to units of Gaussian sigmas."""
-    if lprob > -36.0:
-        sigma = norm.ppf(1.0 - 0.5 * np.exp(1.0 * lprob))
-    else:
-        sigma = np.sqrt(np.log(2.0 / np.pi) - 2.0 * np.log(8.2) - 2.0 * lprob)
     return float(sigma)
 
 
@@ -71,20 +67,13 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     out_dict["signif_not_qso"] = 0.0
     out_dict["signif_vary"] = 0.0
     out_dict["chi2_qso/nu_NULL"] = 0.0
-    out_dict["chi2/nu"] = 0.0
     out_dict["nu"] = 0
-    out_dict["model"] = []
     out_dict["dmodel"] = []
-    out_dict["class"] = "ambiguous"
 
     lvar0 = np.log10(0.5) + lvar + ltau
 
     ln = len(data)
     dt = abs(time[1:] - time[:-1])
-
-    # first make sure all dt>0
-    g = np.where(dt > 0.0)[0]
-    lg = len(g)
     # must have at least 2 data points
     if lg <= 0:
         return out_dict
@@ -97,7 +86,6 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
         dt = dt[g]
         gg = np.zeros(lg + 1, dtype="int64")
         gg[1:] = g + 1
-        dat = data[gg]
         wt = 1.0 / (sys_err**2 + error[gg] ** 2)
         ln = lg + 1
     else:
@@ -105,14 +93,12 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
         wt = 1.0 / (sys_err**2 + error**2)
 
     out_dict["nu"] = ln - 1.0
-    varx = np.var(dat)
     dat0 = (dat * wt).sum() / wt.sum()
     out_dict["chi2/nu"] = ((dat - dat0) ** 2 * wt).sum() / out_dict["nu"]
 
     # define tridiagonal matrix T = L^(-1)
     # sparse matrix form: ab[u + i - j, j] == a[i,j]   i<=j, (here u=1)
     T = np.zeros((2, ln), dtype="float64")
-    arg = dt * np.exp(-np.log(10) * ltau)
     ri = np.exp(-arg)
     ei = 1.0 / (1.0 / ri - ri)
     T[0, 1:] = -ei
@@ -126,9 +112,6 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     fac = np.exp(np.log(10) * lvar0) / T0
     Tp = 1.0 * T
     Tp[1, :] += wt * fac
-    # solve Tp*z=y for z (y=wt*dat)
-    # This works for scipy __version__>='0.9.0' on anathem (20120809)
-    b1 = (wt * dat).reshape((1, ln))
     b2 = b1.T
     # (Tpc,z) = solveh_banded(Tp,b2)
     z = solveh_banded(Tp, b2)
@@ -136,25 +119,14 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
         Tp
     )  # the solveh_banded() function used to return the cholesky matrix, now we get seperately
     z = z.T
-    z = z[0, :]
-    c1 = wt.reshape((1, ln))
     c2 = c1.T
     # (Tpc,z0) = solveh_banded(Tp,c2)
     z0 = solveh_banded(Tp, c2)
-    # HAS NOT CHANGED#Tpc2 = cholesky_banded(Tp)
-    z0 = z0.T
     z0 = z0[0, :]
-
-    # finally, get u=T*z
-    u = T[1, :] * z
     u[1:] += T[0, 1:] * z[:-1]
     u[:-1] += T[0, 1:] * z[1:]
     u0 = T[1, :] * z0
     u0[1:] += T[0, 1:] * z0[:-1]
-    u0[:-1] += T[0, 1:] * z0[1:]
-
-    # magnitude offset x0, error = 1./sqrt(u0sum)
-    u0sum = u0.sum()
     x0 = u.sum() / u0sum
 
     # fit statistic
@@ -173,35 +145,24 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     # get trace of C^(-1) for significance calculation
     Tpm = chol_inverse_diag(Tpc)
     diagC = T[1, :] * wt * Tpm[1, :]
-    diagC[:-1] += T[0, 1:] * wt[0:-1] * Tpm[0, 1:]
     diagC[1:] += T[0, 1:] * wt[1:] * Tpm[0, 1:]
     TrC = diagC.sum()
-
-    # significance in sigma units (large means false alarm unlikely)
-    # (expected value of chi2_qso under the NULL hypothesis is TrC*varx)
-    out_dict["chi2_qso/nu_NULL"] = TrC * varx / out_dict["nu"]
-    a = ln / 2.0
     x = (out_dict["chi2_qso/nu"] + 1.0e-8) / (
         out_dict["chi2_qso/nu_NULL"] + out_dict["chi2_qso/nu"] + 1.0e-8
     )
-    prob = betainc(a, a, x)
     if prob <= 0:
         lprob = a * np.log(x) - np.log(a) + gammaln(2 * a) - 2 * gammaln(a)
     else:
         lprob = np.log(prob)
-    out_dict["signif_qso"] = lprob2sigma(lprob)
 
     a = ln / 2.0
-    x = 1.0 / (1.0 + out_dict["chi2_qso/nu"])
     prob = betainc(a, a, x)
     if prob <= 0:
         lprob = a * np.log(x) - np.log(a) + gammaln(2 * a) - 2 * gammaln(a)
     else:
         lprob = np.log(prob)
-    out_dict["signif_not_qso"] = lprob2sigma(lprob)
 
     x = out_dict["chi2/nu"] * out_dict["nu"]
-    prob = gammaincc(0.5 * out_dict["nu"], 0.5 * x)
     if prob <= 0:
         lprob = (
             (0.5 * out_dict["nu"] - 1) * np.log(x)
@@ -222,8 +183,6 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     # best-fit model for the lightcurve
     if return_model:
         model[gg] = dat - (u - u0 * x0) / diagC
-        dmodel[gg] = 1.0 / np.sqrt(diagC)
-        out_dict["model"] = model
         out_dict["dmodel"] = dmodel
 
     return out_dict
