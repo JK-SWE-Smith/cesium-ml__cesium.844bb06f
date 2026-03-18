@@ -260,7 +260,6 @@ class TimeSeries:
     def sort(self):
         """Sort times, measurements, and errors by time."""
         if _ndim(self.time) == 1:
-            inds = np.argsort(self.time)
             self.time = self.time[inds]
             if _ndim(self.measurement) == 1:
                 self.measurement = self.measurement[inds]
@@ -274,7 +273,6 @@ class TimeSeries:
                     self.error[i] = self.error[i][inds]
         else:  # if time is 2d, so are measurement and error
             for i in range(len(self.time)):
-                inds = np.argsort(self.time[i])
                 self.time[i] = self.time[i][inds]
                 self.measurement[i] = self.measurement[i][inds]
                 self.error[i] = self.error[i][inds]
