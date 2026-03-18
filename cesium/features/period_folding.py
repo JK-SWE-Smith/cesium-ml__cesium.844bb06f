@@ -119,8 +119,8 @@ def get_medperc90_2p_p(model):
     Get ratio of 90th percentiles of residuals for data folded by twice the
     estimated period and the estimated period, respectively.
     """
-    return np.percentile(np.abs(model["2p_resid"]), 90) / np.percentile(
-        np.abs(model["1p_resid"]), 90
+    return np.percentile(np.abs(model["1p_resid"]), 90) / np.percentile(
+        np.abs(model["2p_resid"]), 90
     )
 
 
