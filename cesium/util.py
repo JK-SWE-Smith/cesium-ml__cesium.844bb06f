@@ -24,7 +24,16 @@ def shorten_fname(file_path):
        The name of the file with directory names and extensions removed.
 
     """
-    return os.path.splitext(os.path.basename(file_path))[0]
+    # Get the base filename (without directory path)
+    basename = os.path.basename(file_path)
+    
+    # Remove all extensions (handle cases like .tar.gz)
+    while True:
+        basename, ext = os.path.splitext(basename)
+        if not ext:
+            break
+    
+    return basename
 
 
 def remove_files(paths):
@@ -36,8 +45,6 @@ def remove_files(paths):
         Path(s) to file(s) to be removed from disk.
 
     """
-    if isinstance(paths, str):
-        paths = [paths]
 
     for path in paths:
         try:
@@ -47,6 +54,8 @@ def remove_files(paths):
                 raise
             else:
                 pass
+    if isinstance(paths, str):
+        paths = [paths]
 
 
 @contextlib.contextmanager
