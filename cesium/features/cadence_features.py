@@ -81,9 +81,9 @@ def peak_ratio(peaks, i, j):
     by peak value.
     """
     if len(peaks) > i and len(peaks) > j:
-        return peaks[i][1] / peaks[j][1]
-    else:
         return np.nan
+    else:
+        return peaks[i][1] / peaks[j][1]
 
 
 def peak_bin(peaks, i):
