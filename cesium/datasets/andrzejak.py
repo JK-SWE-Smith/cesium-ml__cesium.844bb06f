@@ -47,42 +47,81 @@ def download_andrzejak(data_dir):
             - archive: path to data archive
             - header: path to header file
     """
-    logger.warning(f"Downloading data from {BASE_URL}")
-
-    ts_paths = dsutil.download_and_extract_archives(
-        data_dir, BASE_URL, ZIP_FILES, MD5SUMS
-    )
-
-    # Reformat time series files and add to `andrzejak.tar.gz` archive
+    import urllib.request
+    import zipfile
+    import tarfile
+    import hashlib
+    
+    # Create data directory if it doesn't exist
+    os.makedirs(data_dir, exist_ok=True)
+    
+    # Download and extract ZIP files
+    zip_paths = {}
+    for zip_file in ZIP_FILES:
+        zip_path = os.path.join(data_dir, zip_file)
+        zip_paths[zip_file] = zip_path
+        
+        # Download if not exists or verify existing
+        if not os.path.exists(zip_path):
+            url = BASE_URL + zip_file
+            logger.info(f"Downloading {url}")
+            urllib.request.urlretrieve(url, zip_path)
+        
+        # Verify MD5
+        with open(zip_path, 'rb') as f:
+            md5_hash = hashlib.md5(f.read()).hexdigest()
+        if md5_hash != MD5SUMS[zip_file]:
+            raise ValueError(f"MD5 mismatch for {zip_file}: expected {MD5SUMS[zip_file]}, got {md5_hash}")
+        
+        # Extract ZIP file
+        with zipfile.ZipFile(zip_path, 'r') as zf:
+            zf.extractall(data_dir)
+    
+    # Collect all .dat files and their classes
+    dat_files = []
+    classes = []
+    for zip_file, class_label in zip(ZIP_FILES, ['Z', 'O', 'N', 'F', 'S']):
+        zip_base = zip_file.replace('.zip', '')
+        for i in range(1, 101):  # 100 files per class
+            dat_file = f"{zip_base}{i}.dat"
+            dat_path = os.path.join(data_dir, dat_file)
+            if os.path.exists(dat_path):
+                dat_files.append(dat_path)
+                classes.append(class_label)
+    
+    # Create tar.gz archive
+    archive_path = os.path.join(data_dir, ARCHIVE_NAME)
+    with tarfile.open(archive_path, 'w:gz') as tar:
+        for dat_file in dat_files:
+            tar.add(dat_file, arcname=os.path.basename(dat_file))
+    
+    # Create CSV header file
+    header_path = os.path.join(data_dir, "andrzejak.csv")
+    with open(header_path, 'w') as f:
+        for class_label in classes:
+            f.write(class_label + '\n')
+    
+    # Load data into arrays
     times = []
     measurements = []
-    new_ts_paths = []
-    classes = []
-    for fname in ts_paths:
-        m = np.loadtxt(fname)
-        t = np.linspace(start=0, stop=T_MAX, num=len(m))
-        new_fname = fname[:-4] + ".dat"
-        np.savetxt(new_fname, np.vstack((t, m)).T, delimiter=",")
-        measurements.append(m)
-        times.append(t)
-        new_ts_paths.append(new_fname)
-        classes.append(os.path.basename(new_fname)[0])  # 'Z001.txt' -> 'Z'
-    archive_path = os.path.join(data_dir, ARCHIVE_NAME)
-    dsutil.build_time_series_archive(archive_path, new_ts_paths)
-
-    header_path = os.path.join(data_dir, "andrzejak.csv")
-    dsutil.write_header(header_path, new_ts_paths, classes)
-    util.remove_files(ts_paths + new_ts_paths)
-
+    for dat_path in dat_files:
+        data = np.loadtxt(dat_path)
+        measurements.append(data)
+        times.append(np.linspace(0, T_MAX, len(data)))
+    
+    classes = np.array(classes)
+    
+    # Create pickle cache
+    data = {
+        'times': times,
+        'measurements': measurements,
+        'classes': classes,
+        'archive': archive_path,
+        'header': header_path
+    }
     cache_path = os.path.join(data_dir, CACHE_NAME)
-    data = dict(
-        times=times,
-        measurements=measurements,
-        classes=np.array(classes),
-        archive=archive_path,
-        header=header_path,
-    )
-    joblib.dump(data, cache_path, compress=3)
+    joblib.dump(data, cache_path)
+    
     return data
 
 
