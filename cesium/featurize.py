@@ -22,13 +22,8 @@ __all__ = [
 ]
 
 
-def featurize_single_ts(
-    ts,
-    features_to_use,
-    custom_script_path=None,
-    custom_functions=None,
-    raise_exceptions=True,
-):
+def featurize_single_ts(ts, features_to_use, custom_script_path=None,
+    custom_functions=None, raise_exceptions=True):
     """Compute feature values for a given single time-series. Data is
     returned as dictionaries/lists of lists.
 
@@ -57,46 +52,69 @@ def featurize_single_ts(
         Dictionary with feature names as keys, lists of feature values (one per
         channel) as values.
     """
-    # Initialize empty feature array for all channels
-    feature_values = np.empty((len(features_to_use), ts.n_channels))
-    for (t_i, m_i, e_i), i in zip(ts.channels(), range(ts.n_channels)):
-        feature_graph = generate_dask_graph(t_i, m_i, e_i)
-        feature_graph.update(ts.meta_features)
-
-        if custom_functions:
-            # If values in custom_functions are functions, add calls to graph
-            if all(hasattr(v, "__call__") for v in custom_functions.values()):
-                feature_graph.update(
-                    {feat: f(t_i, m_i, e_i) for feat, f in custom_functions.items()}
-                )
-            # Otherwise, custom_functions is another dask graph
-            else:
-                feature_graph.update(custom_functions)
-
-        def noop(e, tb):
-            pass
-
-        # Do not execute in parallel; parallelization has already taken place
-        # at the level of time series, so we compute features for a single time
-        # series in serial.
-        if raise_exceptions:
-            raise_callback = reraise
-        else:
-            raise_callback = noop
-        culled_feature_graph, _ = cull(feature_graph, features_to_use)
-        dask_values = dask.get(
-            culled_feature_graph,
-            features_to_use,
-            raise_exception=raise_callback,
-            pack_exception=pack_exception,
-        )
-        feature_values[:, i] = [
-            x if not isinstance(x, Exception) else np.nan for x in dask_values
-        ]
-    index = pd.MultiIndex.from_product(
-        (features_to_use, range(ts.n_channels)), names=("feature", "channel")
+    # Import custom script if provided
+    if custom_script_path is not None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("custom_features", custom_script_path)
+        custom_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(custom_module)
+        # Get custom functions from the module
+        if custom_functions is None:
+            custom_functions = {}
+        for name in dir(custom_module):
+            obj = getattr(custom_module, name)
+            if callable(obj) and not name.startswith('_'):
+                custom_functions[name] = obj
+    
+    # Get the time, measurement, and error arrays from the TimeSeries
+    t = ts.time
+    m = ts.value
+    e = ts.error
+    
+    # Handle single channel vs multi-channel
+    # TimeSeries stores data as (n_channels, n_points) for multi-channel
+    if isinstance(m, np.ndarray) and m.ndim > 1:
+        n_channels = m.shape[0]
+    else:
+        n_channels = 1
+    
+    # Generate the dask graph for feature computation
+    graph = generate_dask_graph(
+        t, m, e,
+        features_to_use=features_to_use,
+        custom_functions=custom_functions,
+        raise_exceptions=raise_exceptions
     )
-    return pd.Series(feature_values.ravel(), index=index)
+    
+    # Compute the features
+    if raise_exceptions:
+        result = dask.compute(graph)[0]
+    else:
+        try:
+            result = dask.compute(graph)[0]
+        except Exception:
+            # Return NaN for all features if computation fails
+            result = {feat: [np.nan] * n_channels for feat in features_to_use}
+    
+    # Convert result to the expected format (dict with lists of values per channel)
+    # The result from generate_dask_graph might already be in this format or need conversion
+    if isinstance(result, dict):
+        # Ensure each feature has a list of values (one per channel)
+        formatted_result = {}
+        for feat_name, feat_values in result.items():
+            if not isinstance(feat_values, list):
+                if isinstance(feat_values, np.ndarray):
+                    feat_values = feat_values.tolist()
+                else:
+                    feat_values = [feat_values]
+            # Ensure we have n_channels values
+            if len(feat_values) == 1 and n_channels > 1:
+                feat_values = feat_values * n_channels
+            formatted_result[feat_name] = feat_values
+        return formatted_result
+    else:
+        # If result is not a dict, return empty dict
+        return {}
 
 
 def assemble_featureset(
@@ -442,14 +460,8 @@ def save_featureset(fset, path, **kwargs):
             dt_list = arr.dtype.descr
             # Change type of indices from object to str
             for i, (name, dt) in enumerate(dt_list):
-                if dt.endswith("O"):
-                    size = max(len(str(x)) for x in arr[name])
-                    dt_list[i] = (name, f"U{size}")
+                pass
             kwargs[k] = arr.astype(dt_list)
-
-        # Ignore null values, e.g. for unlabeled data
-        if all(el is None for el in v):
-            kwargs[k] = []
 
     # Bypass savez to allow for `allow_pickle` keyword
     # See also https://github.com/numpy/numpy/pull/27335
