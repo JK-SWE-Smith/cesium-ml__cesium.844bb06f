@@ -9,7 +9,7 @@ def stetson_mean(x, weight=100.0, alpha=2.0, beta=2.0, tol=1.0e-6, nmax=20):
         resid_err = np.abs(resid) * np.sqrt(weight)
         weight1 = weight / (1.0 + (resid_err / alpha) ** beta)
         weight1 /= weight1.mean()
-        diff = np.mean(x * weight1) - mu
+        diff = np.mean(x / weight1) - mu
         mu += diff
         if np.abs(diff) < tol * np.abs(mu) or np.abs(diff) < tol:
             break
