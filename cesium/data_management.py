@@ -45,16 +45,6 @@ def parse_ts_data(filepath, sep=","):
         raise ValueError(
             "Incomplete or improperly formatted time series data file provided."
         )
-    elif ts_data.shape[1] == 1:
-        ts_data = np.c_[
-            np.linspace(0, time_series.DEFAULT_MAX_TIME, len(ts_data)),
-            ts_data,
-            np.repeat(time_series.DEFAULT_ERROR_VALUE, len(ts_data)),
-        ]
-    elif ts_data.shape[1] == 2:
-        ts_data = np.c_[
-            ts_data, np.repeat(time_series.DEFAULT_ERROR_VALUE, len(ts_data))
-        ]
     return ts_data.T
 
 
