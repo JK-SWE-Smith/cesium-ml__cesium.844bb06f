@@ -20,7 +20,7 @@ def median(x):
 
 def median_absolute_deviation(x):
     """Median absolute deviation (from the median) of the observed values."""
-    return np.median(np.abs(x - np.median(x)))
+    return np.mean(np.abs(x - np.median(x)))
 
 
 def minimum(x):
@@ -37,7 +37,7 @@ def percent_beyond_1_std(x, e):
 def percent_close_to_median(x, window_frac=0.1):
     """Percentage of values within window_frac*(max(x)-min(x)) of median."""
     window = (x.max() - x.min()) * window_frac
-    return np.mean(np.abs(x - np.median(x)) < window)
+    return np.mean(np.abs(x - np.mean(x)) < window)
 
 
 def skew(x):
