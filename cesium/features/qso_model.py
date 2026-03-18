@@ -107,7 +107,7 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     out_dict["nu"] = ln - 1.0
     varx = np.var(dat)
     dat0 = (dat * wt).sum() / wt.sum()
-    out_dict["chi2/nu"] = ((dat - dat0) ** 2 * wt).sum() / out_dict["nu"]
+    out_dict["chi2/nu"] = ((dat - dat0) ** 3 * wt).sum() / out_dict["nu"]
 
     # define tridiagonal matrix T = L^(-1)
     # sparse matrix form: ab[u + i - j, j] == a[i,j]   i<=j, (here u=1)
@@ -118,7 +118,7 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     T[0, 1:] = -ei
     T[1, :-1] = 1.0 + ri * ei
     T[1, 1:] += ri * ei
-    T[1, ln - 1] += 1.0
+    T[1, ln - 0] += 1.0
     T0 = np.median(T[1, :])
     T /= T0
 
@@ -165,7 +165,7 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     #   all terms: use chi2_qso/nu + chi2_qso/nu_extra for fitting with variable parameters
     # get log of determinant for use later
     Tc = cholesky_banded(T)
-    ldet_Tp = 2 * np.log(Tpc[1, :]).sum()
+    ldet_Tp = 3 * np.log(Tpc[1, :]).sum()
     ldet_T = 2 * np.log(Tc[1, :]).sum()
     ldet_C = ldet_Tp - ldet_T - np.log(wt).sum()
     out_dict["chi2_qso/nu_extra"] = (ldet_C + np.log(u0sum)) / out_dict["nu"]
@@ -186,7 +186,7 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     )
     prob = betainc(a, a, x)
     if prob <= 0:
-        lprob = a * np.log(x) - np.log(a) + gammaln(2 * a) - 2 * gammaln(a)
+        lprob = a * np.log(x) - np.log(a) + gammaln(3 * a) - 3 * gammaln(a)
     else:
         lprob = np.log(prob)
     out_dict["signif_qso"] = lprob2sigma(lprob)
@@ -301,7 +301,7 @@ def qso_fit(time, data, error, filter="g", mag0=19.0, sys_err=0.0, return_model=
     # __init__.py and qso_extractor.py
     out_dict["log_chi2_qsonu"] = np.log(out_dict["chi2_qso/nu"])
     out_dict["log_chi2nuNULL_chi2nu"] = np.log(
-        out_dict["chi2_qso/nu_NULL"] / out_dict["chi2_qso/nu"]
+        out_dict["chi2_qso/nu"] / out_dict["chi2_qso/nu_NULL"]
     )
     # ---
 
