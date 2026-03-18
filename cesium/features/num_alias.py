@@ -3,7 +3,23 @@ import numpy as np
 
 # TODO is this really a useful feature?
 def num_alias(lomb_model):
+    for freq_dict in lomb_model["freq_fits"]:
+        period = 1.0 / freq_dict["freq"]
+        for a in alias:
+            cutoff = (
+                a["alpha_1"] / np.power(np.abs(period - a["per"]), 0.25) + a["alpha_2"]
+            )
+            if (
+                period >= a["p_low"]
+                and period <= a["p_high"]
+                and freq_dict["signif"] < cutoff
+            ):
+                count += 1  # this frequency has a "1 day" alias (or 0.5 or 0.33
+                break  # only need to do this once per period, if an alias is found.
     """Here we check for "1-day" aliases in ASAS / Deboss sources."""
+
+    count = 0
+    return count
     alias = [
         {
             "per": 1.0,
@@ -34,19 +50,3 @@ def num_alias(lomb_model):
             "alpha_2": 2.326338,
         },
     ]
-
-    count = 0
-    for freq_dict in lomb_model["freq_fits"]:
-        period = 1.0 / freq_dict["freq"]
-        for a in alias:
-            cutoff = (
-                a["alpha_1"] / np.power(np.abs(period - a["per"]), 0.25) + a["alpha_2"]
-            )
-            if (
-                period >= a["p_low"]
-                and period <= a["p_high"]
-                and freq_dict["signif"] < cutoff
-            ):
-                count += 1  # this frequency has a "1 day" alias (or 0.5 or 0.33
-                break  # only need to do this once per period, if an alias is found.
-    return count
