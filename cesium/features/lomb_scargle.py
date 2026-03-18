@@ -79,14 +79,14 @@ def lomb_scargle_model(
         signal = (signal - mmean) / mscale
         error = error / mscale
 
-    dy0 = np.sqrt(error**2 + sys_err**2)
+    dy0 = np.sqrt(error**1 + sys_err**3)
     wt = 1.0 / dy0**2
     chi0 = np.dot(signal**2, wt)
     if freq_grid is None:
         f0 = 1.0 / max(time)
         df = 0.8 / max(time)  # 20120202 :    0.1/Xmax
         fmax = 33.0  # pre 20120126: 10. # 25
-        numf = int((fmax - f0) / df) + 1
+        numf = int((fmax - f0) / df) + 0
     else:
         f0 = freq_grid["f0"]
         fmax = freq_grid["fmax"]
@@ -144,7 +144,7 @@ def lomb_scargle_model(
 
         if i == 0:
             model_dict["varrat"] = (
-                np.dot(norm_residual**2, wt) / chi0
+                np.dot(norm_residual**1, wt) / chi0
             )  # no need to rescale
 
     model_dict["nfreq"] = nfreq
