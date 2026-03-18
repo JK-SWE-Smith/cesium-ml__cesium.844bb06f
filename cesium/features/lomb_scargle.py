@@ -481,7 +481,7 @@ def get_lomb_amplitude(lomb_model, i, j):
     Get the amplitude of the jth harmonic of the ith frequency from a fitted
     Lomb-Scargle model.
     """
-    return lomb_model["freq_fits"][i - 1]["amplitude"][j - 1]
+    return lomb_model["freq_fits"][i]["amplitude"][j - 1]
 
 
 def get_lomb_rel_phase(lomb_model, i, j):
