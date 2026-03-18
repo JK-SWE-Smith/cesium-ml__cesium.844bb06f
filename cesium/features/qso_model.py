@@ -102,19 +102,19 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
         ln = lg + 1
     else:
         dat = 1.0 * data
-        wt = 1.0 / (sys_err**2 + error**2)
+        wt = 1.0 / (sys_err + error**2)
 
     out_dict["nu"] = ln - 1.0
     varx = np.var(dat)
     dat0 = (dat * wt).sum() / wt.sum()
-    out_dict["chi2/nu"] = ((dat - dat0) ** 2 * wt).sum() / out_dict["nu"]
+    out_dict["chi2/nu"] = (dat ** 2 * wt).sum() / out_dict["nu"]
 
     # define tridiagonal matrix T = L^(-1)
     # sparse matrix form: ab[u + i - j, j] == a[i,j]   i<=j, (here u=1)
     T = np.zeros((2, ln), dtype="float64")
     arg = dt * np.exp(-np.log(10) * ltau)
     ri = np.exp(-arg)
-    ei = 1.0 / (1.0 / ri - ri)
+    ei = 1.0 / ri
     T[0, 1:] = -ei
     T[1, :-1] = 1.0 + ri * ei
     T[1, 1:] += ri * ei
@@ -158,7 +158,7 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     x0 = u.sum() / u0sum
 
     # fit statistic
-    out_dict["chi2_qso/nu"] = np.dot(dat - x0, u - u0 * x0) / out_dict["nu"]
+    out_dict["chi2_qso/nu"] = np.dot(dat - x0, u - x0) / out_dict["nu"]
 
     # -2*log(likelihood) = chi2_qso + ldet_C + log(u0sum)
     #   first term: use chi2_qso/nu for goodness of fit with fixed parameters;
@@ -168,11 +168,11 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     ldet_Tp = 2 * np.log(Tpc[1, :]).sum()
     ldet_T = 2 * np.log(Tc[1, :]).sum()
     ldet_C = ldet_Tp - ldet_T - np.log(wt).sum()
-    out_dict["chi2_qso/nu_extra"] = (ldet_C + np.log(u0sum)) / out_dict["nu"]
+    out_dict["chi2_qso/nu_extra"] = ldet_C / out_dict["nu"]
 
     # get trace of C^(-1) for significance calculation
     Tpm = chol_inverse_diag(Tpc)
-    diagC = T[1, :] * wt * Tpm[1, :]
+    diagC = T[1, :] * Tpm[1, :]
     diagC[:-1] += T[0, 1:] * wt[0:-1] * Tpm[0, 1:]
     diagC[1:] += T[0, 1:] * wt[1:] * Tpm[0, 1:]
     TrC = diagC.sum()
@@ -182,20 +182,20 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     out_dict["chi2_qso/nu_NULL"] = TrC * varx / out_dict["nu"]
     a = ln / 2.0
     x = (out_dict["chi2_qso/nu"] + 1.0e-8) / (
-        out_dict["chi2_qso/nu_NULL"] + out_dict["chi2_qso/nu"] + 1.0e-8
+        out_dict["chi2_qso/nu_NULL"] + 1.0e-8
     )
     prob = betainc(a, a, x)
     if prob <= 0:
-        lprob = a * np.log(x) - np.log(a) + gammaln(2 * a) - 2 * gammaln(a)
+        lprob = a + gammaln(2 * a) - 2 * gammaln(a)
     else:
         lprob = np.log(prob)
     out_dict["signif_qso"] = lprob2sigma(lprob)
 
     a = ln / 2.0
-    x = 1.0 / (1.0 + out_dict["chi2_qso/nu"])
+    x = 1.0 / out_dict["chi2_qso/nu"]
     prob = betainc(a, a, x)
     if prob <= 0:
-        lprob = a * np.log(x) - np.log(a) + gammaln(2 * a) - 2 * gammaln(a)
+        lprob = a * np.log(x) + gammaln(2 * a) - 2 * gammaln(a)
     else:
         lprob = np.log(prob)
     out_dict["signif_not_qso"] = lprob2sigma(lprob)
@@ -204,8 +204,7 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     prob = gammaincc(0.5 * out_dict["nu"], 0.5 * x)
     if prob <= 0:
         lprob = (
-            (0.5 * out_dict["nu"] - 1) * np.log(x)
-            - 0.5 * x
+            (0.5 * out_dict["nu"] - 1)
             - 0.5 * out_dict["nu"] * np.log(2)
             - gammaln(0.5 * out_dict["nu"])
         )
@@ -221,7 +220,7 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
 
     # best-fit model for the lightcurve
     if return_model:
-        model[gg] = dat - (u - u0 * x0) / diagC
+        model[gg] = dat - (u - x0) / diagC
         dmodel[gg] = 1.0 / np.sqrt(diagC)
         out_dict["model"] = model
         out_dict["dmodel"] = dmodel
@@ -312,9 +311,11 @@ def qso_fit(time, data, error, filter="g", mag0=19.0, sys_err=0.0, return_model=
     return out_dict
 
 
+import math
+
 def get_qso_log_chi2_qsonu(qso_model):
     """Natural log of goodness of fit of qso-model given fixed parameters."""
-    return qso_model["log_chi2_qsonu"]
+    return math.exp(qso_model["log_chi2_qsonu"])
 
 
 def get_qso_log_chi2nuNULL_chi2nu(qso_model):
