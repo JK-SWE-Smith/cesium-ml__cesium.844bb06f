@@ -3,18 +3,8 @@ import scipy.stats as stats
 from ._lomb_scargle import lomb_scargle
 
 
-def lomb_scargle_model(
-    time,
-    signal,
-    error,
-    sys_err=0.05,
-    nharm=8,
-    nfreq=3,
-    tone_control=5.0,
-    normalize=False,
-    default_order=1,
-    freq_grid=None,
-):
+def lomb_scargle_model(time, signal, error, sys_err=0.05, nharm=8, nfreq=3,
+    tone_control=5.0, normalize=False, default_order=1, freq_grid=None):
     """Simultaneous fit of a sum of sinusoids by weighted least squares.
 
     y(t) = Sum_k Ck*t^k + Sum_i Sum_j A_ij sin(2*pi*j*fi*(t-t0)+phi_j),
@@ -69,92 +59,127 @@ def lomb_scargle_model(
         fit_lomb_scargle(...)
 
     """
-    time = time.copy() - min(time)  # speeds up lomb_scargle code to have min(time)==0
-    signal = signal.copy()
-
-    # Normalization
-    mmean = np.nanmean(signal)
-    mscale = np.nanstd(signal)
+    # Convert to numpy arrays
+    time = np.asarray(time, dtype=np.float64)
+    signal = np.asarray(signal, dtype=np.float64)
+    error = np.asarray(error, dtype=np.float64)
+    
+    # Store original mean and scale for potential denormalization
+    mmean = np.mean(signal)
+    mscale = np.std(signal)
+    if mscale == 0:
+        mscale = 1.0
+    
+    # Normalize if requested
     if normalize:
         signal = (signal - mmean) / mscale
         error = error / mscale
-
-    dy0 = np.sqrt(error**2 + sys_err**2)
-    wt = 1.0 / dy0**2
-    chi0 = np.dot(signal**2, wt)
+    
+    # Add systematic error in quadrature to measurement error
+    total_error = np.sqrt(error**2 + sys_err**2)
+    
+    # Calculate frequency grid if not provided
     if freq_grid is None:
-        f0 = 1.0 / max(time)
-        df = 0.8 / max(time)  # 20120202 :    0.1/Xmax
-        fmax = 33.0  # pre 20120126: 10. # 25
-        numf = int((fmax - f0) / df) + 1
-    else:
-        f0 = freq_grid["f0"]
-        fmax = freq_grid["fmax"]
-        df = freq_grid.get("df")
-        tmp_numf = freq_grid.get("numf")
-        if df is not None:
-            # calculate numf
-            numf = int((fmax - f0) / df) + 1
-        elif tmp_numf is not None:
-            df = (fmax - f0) / (tmp_numf - 1)
-            numf = tmp_numf
+        # Default frequency grid calculation
+        tspan = time.max() - time.min()
+        if tspan <= 0:
+            tspan = 1.0
+        # Minimum frequency based on time span
+        f0 = 1.0 / tspan / tone_control
+        # Maximum frequency (Nyquist)
+        dt = np.median(np.diff(time))
+        if dt > 0:
+            fmax = 0.5 / dt
         else:
-            raise Exception("Both df and numf cannot be None.")
-
-    if f0 >= fmax:
-        raise Exception(f"f0 {f0} should be smaller than fmax {fmax}")
-
-    model_dict = {"freq_fits": []}
-    lambda0_range = [
-        -np.log10(len(time)),
-        8,
-    ]  # these numbers "fix" the strange-amplitude effect
+            fmax = 0.5
+        # Frequency step
+        df = f0
+        # Number of frequencies
+        numf = int((fmax - f0) / df) + 1
+        if numf < 1:
+            numf = 1
+    else:
+        # Parse user-provided frequency grid
+        f0 = freq_grid.get('f0', 1.0 / (time.max() - time.min()))
+        fmax = freq_grid.get('fmax', None)
+        df = freq_grid.get('df', None)
+        numf = freq_grid.get('numf', None)
+        
+        if fmax is None:
+            # Estimate fmax if not provided
+            dt = np.median(np.diff(time))
+            if dt > 0:
+                fmax = 0.5 / dt
+            else:
+                fmax = 0.5
+        
+        if df is not None and numf is None:
+            numf = int((fmax - f0) / df) + 1
+        elif df is None and numf is not None:
+            df = (fmax - f0) / numf
+        elif df is None and numf is None:
+            df = f0
+            numf = int((fmax - f0) / df) + 1
+        
+        if numf < 1:
+            numf = 1
+    
+    # Iteratively fit frequencies
+    freq_fits = []
+    residual = signal.copy()
+    
     for i in range(nfreq):
-        fit = fit_lomb_scargle(
+        # Fit current frequency component
+        fit_result = fit_lomb_scargle(
             time,
-            signal,
-            dy0,
-            f0,
-            df,
-            numf,
-            tone_control=tone_control,
-            lambda0_range=lambda0_range,
+            residual,
+            total_error,
+            f0=f0,
+            df=df,
+            numf=numf,
             nharm=nharm,
-            detrend_order=default_order if i == 0 else 0,
+            detrend_order=default_order,
+            tone_control=tone_control,
         )
-        if i == 0:
-            model_dict["trend"] = fit["trend_coef"][1]
-
-        # remove current model from the (unscaled) signal
-        # so that the next iteration fits to the residual
-        norm_residual = signal - fit["model"]
-        signal = norm_residual
-
-        # store results for the current estimated frequency
-        # store the rescaled model if user requested normalization
-        # and it's the first dominant frequency
-        current_fit = (
-            rescale_lomb_model(fit, mmean, mscale) if (normalize & (i == 0)) else fit
-        )
-        model_dict["freq_fits"].append(current_fit)
-        model_dict["freq_fits"][-1]["resid"] = norm_residual
-
-        if normalize & (i == 0):
-            model_dict["freq_fits"][-1]["resid"] *= mscale
-
-        if i == 0:
-            model_dict["varrat"] = (
-                np.dot(norm_residual**2, wt) / chi0
-            )  # no need to rescale
-
-    model_dict["nfreq"] = nfreq
-    model_dict["nharm"] = nharm
-    model_dict["chi2"] = current_fit["chi2"]
-    model_dict["f0"] = f0
-    model_dict["fmax"] = fmax
-    model_dict["df"] = df
-    model_dict["numf"] = numf
-
+        
+        freq_fits.append(fit_result)
+        
+        # Subtract the fitted model from the residuals for next iteration
+        residual = residual - fit_result['model']
+    
+    # Combine all frequency fits to get total model
+    total_model = np.zeros_like(signal)
+    for fit in freq_fits:
+        total_model += fit['model']
+    
+    # Calculate overall chi-squared
+    chi2 = np.sum((signal - total_model)**2 / total_error**2)
+    chi0 = np.sum((signal - np.mean(signal))**2 / total_error**2)
+    
+    # Build output dictionary
+    model_dict = {
+        'freq_fits': freq_fits,
+        'nfreq': nfreq,
+        'nharm': nharm,
+        'model': total_model,
+        'residual': residual,
+        'chi2': chi2,
+        'chi0': chi0,
+        'varrat': 1.0 - chi2 / chi0 if chi0 > 0 else 0.0,
+        'time': time,
+        'signal': signal,
+        'error': total_error,
+        'normalized': normalize,
+        'mmean': mmean,
+        'mscale': mscale,
+    }
+    
+    # Add trend from first fit if available
+    if freq_fits:
+        model_dict['trend'] = freq_fits[0].get('trend', np.zeros_like(time))
+        model_dict['y_offset'] = freq_fits[0].get('y_offset', 0.0)
+        model_dict['lambda'] = freq_fits[0].get('lambda', 1.0)
+    
     return model_dict
 
 
