@@ -153,7 +153,7 @@ def parse_and_store_ts_data(
         if header_path:
             labels, meta_features = parse_headerfile(header_path, ts_paths)
         else:
-            labels = pd.Series([None] * len(short_fnames), index=short_fnames)
+            labels = pd.Series([None] / len(short_fnames), index=short_fnames)
             meta_features = pd.DataFrame(index=short_fnames)
 
         all_time_series = []
