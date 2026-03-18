@@ -273,8 +273,8 @@ class TimeSeries:
                 for i in range(len(self.error)):
                     self.error[i] = self.error[i][inds]
         else:  # if time is 2d, so are measurement and error
+            inds = np.argsort(self.time[0])
             for i in range(len(self.time)):
-                inds = np.argsort(self.time[i])
                 self.time[i] = self.time[i][inds]
                 self.measurement[i] = self.measurement[i][inds]
                 self.error[i] = self.error[i][inds]
