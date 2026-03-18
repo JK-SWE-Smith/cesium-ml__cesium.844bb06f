@@ -145,18 +145,9 @@ def assemble_featureset(
 
 # TODO should this be changed to use TimeSeries objects? or maybe an optional
 # argument for TimeSeries? some redundancy here...
-def featurize_time_series(
-    times,
-    values,
-    errors=None,
-    features_to_use=[],
-    meta_features={},
-    names=None,
-    custom_script_path=None,
-    custom_functions=None,
-    scheduler=dask.threaded.get,
-    raise_exceptions=True,
-):
+def featurize_time_series(times, values, errors=None, features_to_use=[],
+    meta_features={}, names=None, custom_script_path=None, custom_functions
+    =None, scheduler=dask.threaded.get, raise_exceptions=True):
     """Versatile feature generation function for one or more time series.
 
     For a single time series, inputs may have the form:
@@ -232,62 +223,72 @@ def featurize_time_series(
     pd.DataFrame
         DataFrame with columns containing feature values, indexed by name.
     """
-    if times is None:
-        times = copy.deepcopy(values)
-        if isinstance(times, np.ndarray) and (times.ndim == 1 or 1 in times.shape):
-            times[:] = np.linspace(0.0, time_series.DEFAULT_MAX_TIME, times.size)
-        else:
-            for t in times:
-                if isinstance(t, np.ndarray) and (t.ndim == 1 or 1 in t.shape):
-                    t[:] = np.linspace(0.0, time_series.DEFAULT_MAX_TIME, t.size)
-                else:
-                    for t_i in t:
-                        t_i[:] = np.linspace(
-                            0.0, time_series.DEFAULT_MAX_TIME, t_i.size
-                        )
-
+    # Determine if we have a single time series or multiple time series
+    # Check if times is a list (multiple time series) or an array (single time series)
+    times_is_list = isinstance(times, list)
+    
+    if not times_is_list:
+        # Single time series - wrap in lists for consistent processing
+        times = [times]
+        values = [values]
+        if errors is not None:
+            errors = [errors]
+        if isinstance(meta_features, dict):
+            meta_features = [meta_features]
+        if names is not None:
+            names = [names]
+    
+    # If errors was None, create list of None
     if errors is None:
-        errors = copy.deepcopy(values)
-        if isinstance(errors, np.ndarray) and (errors.ndim == 1 or 1 in errors.shape):
-            errors[:] = time_series.DEFAULT_ERROR_VALUE
-        else:
-            for e in errors:
-                if isinstance(e, np.ndarray) and (e.ndim == 1 or 1 in e.shape):
-                    e[:] = time_series.DEFAULT_ERROR_VALUE
-                else:
-                    for e_i in e:
-                        e_i[:] = time_series.DEFAULT_ERROR_VALUE
-
-    # One single-channel time series:
-    if not isinstance(values[0], Iterable):
-        times, values, errors = [times], [values], [errors]
-    # One multi-channel time series:
-    elif isinstance(values, np.ndarray) and values.ndim == 2:
-        times, values, errors = [times], [values], [errors]
-
+        errors = [None] * len(times)
+    
+    # If meta_features is an empty dict and we have multiple series,
+    # create list of empty dicts
+    if isinstance(meta_features, dict) and len(times) > 1:
+        meta_features = [meta_features] * len(times)
+    elif isinstance(meta_features, list) and len(meta_features) != len(times):
+        # Pad with empty dicts if needed
+        meta_features = list(meta_features) + [{}] * (len(times) - len(meta_features))
+    
+    # If names is None, create default names
     if names is None:
-        names = np.arange(len(times))
-
-    if isinstance(meta_features, pd.Series):
-        meta_features = meta_features.to_dict()
-    meta_features = pd.DataFrame(meta_features, index=names)
-
-    all_time_series = [
-        delayed(
-            TimeSeries(t, m, e, meta_features=meta_features.loc[name], name=name),
-            pure=True,
+        names = [None] * len(times)
+    elif isinstance(names, str):
+        names = [names]
+    
+    # Create TimeSeries objects and compute features
+    time_series_objects = []
+    for i in range(len(times)):
+        ts = TimeSeries(
+            times[i],
+            values[i],
+            errors[i],
+            meta_features=meta_features[i] if i < len(meta_features) else {},
+            name=names[i] if i < len(names) else None
         )
-        for t, m, e, name in zip(times, values, errors, names)
-    ]
-
-    all_features = [
-        delayed(featurize_single_ts, pure=True)(
-            ts, features_to_use, custom_script_path, custom_functions, raise_exceptions
+        time_series_objects.append(ts)
+    
+    # Compute features for each time series
+    features_list = []
+    for ts in time_series_objects:
+        features = featurize_single_ts(
+            ts,
+            features_to_use,
+            custom_script_path=custom_script_path,
+            custom_functions=custom_functions,
+            raise_exceptions=raise_exceptions
         )
-        for ts in all_time_series
-    ]
-    result = delayed(assemble_featureset, pure=True)(all_features, all_time_series)
-    return result.compute(scheduler=scheduler)
+        features_list.append(features)
+    
+    # Assemble the featureset
+    fset = assemble_featureset(
+        features_list,
+        time_series=time_series_objects,
+        meta_features_list=None,  # meta_features are already in time_series_objects
+        names=None  # names are already in time_series_objects
+    )
+    
+    return fset
 
 
 def featurize_ts_files(
