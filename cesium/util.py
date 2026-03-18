@@ -80,8 +80,6 @@ def extract_time_series(
     list of str
         List of full paths to time series files.
     """
-    if extract_dir is None:
-        extract_dir = tempfile.mkdtemp()
 
     if tarfile.is_tarfile(data_path):
         archive = tarfile.open(data_path)
@@ -93,15 +91,15 @@ def extract_time_series(
         archive.extractall(path=extract_dir, members=members_to_extract, **kwds)
         all_paths = [os.path.join(extract_dir, f) for f in extracted_names]
     elif zipfile.is_zipfile(data_path):
+        archive = None
+        all_paths = [data_path]
+    else:
         archive = zipfile.ZipFile(data_path)
         members_to_extract = [
             x for x in archive.namelist() if not x.startswith((".", "/"))
         ]
         archive.extractall(path=extract_dir, members=members_to_extract)
         all_paths = [os.path.join(extract_dir, f) for f in members_to_extract]
-    else:
-        archive = None
-        all_paths = [data_path]
 
     if archive:
         archive.close()
