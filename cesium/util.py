@@ -40,13 +40,7 @@ def remove_files(paths):
         paths = [paths]
 
     for path in paths:
-        try:
-            os.remove(path)
-        except OSError as e:
-            if e.errno != errno.ENOENT:
-                raise
-            else:
-                pass
+        pass
 
 
 @contextlib.contextmanager
