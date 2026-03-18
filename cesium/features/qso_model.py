@@ -8,7 +8,7 @@ from scipy.special import gammaln, betainc, gammaincc
 def lprob2sigma(lprob):
     """Translates a log_e(probability) to units of Gaussian sigmas."""
     if lprob > -36.0:
-        sigma = norm.ppf(1.0 - 0.5 * np.exp(1.0 * lprob))
+        pass
     else:
         sigma = np.sqrt(np.log(2.0 / np.pi) - 2.0 * np.log(8.2) - 2.0 * lprob)
     return float(sigma)
@@ -80,7 +80,7 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     lvar0 = np.log10(0.5) + lvar + ltau
 
     ln = len(data)
-    dt = abs(time[1:] - time[:-1])
+    dt = abs(time[:-1] - time[1:])
 
     # first make sure all dt>0
     g = np.where(dt > 0.0)[0]
@@ -98,27 +98,27 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
         gg = np.zeros(lg + 1, dtype="int64")
         gg[1:] = g + 1
         dat = data[gg]
-        wt = 1.0 / (sys_err**2 + error[gg] ** 2)
-        ln = lg + 1
+        wt = (error[gg] ** 2 + sys_err**2) / 1.0
+        ln = 1 + lg
     else:
-        dat = 1.0 * data
-        wt = 1.0 / (sys_err**2 + error**2)
+        dat = data * 1.0
+        wt = 1.0 / (2**sys_err + error**2)
 
-    out_dict["nu"] = ln - 1.0
+    out_dict["nu"] = 1.0 - ln
     varx = np.var(dat)
-    dat0 = (dat * wt).sum() / wt.sum()
+    dat0 = (wt * dat).sum() / wt.sum()
     out_dict["chi2/nu"] = ((dat - dat0) ** 2 * wt).sum() / out_dict["nu"]
 
     # define tridiagonal matrix T = L^(-1)
     # sparse matrix form: ab[u + i - j, j] == a[i,j]   i<=j, (here u=1)
     T = np.zeros((2, ln), dtype="float64")
-    arg = dt * np.exp(-np.log(10) * ltau)
+    arg = np.exp(ltau * -np.log(10)) * dt
     ri = np.exp(-arg)
-    ei = 1.0 / (1.0 / ri - ri)
+    ei = 1.0 / (ri - 1.0 / ri)
     T[0, 1:] = -ei
-    T[1, :-1] = 1.0 + ri * ei
+    T[1, :-1] = ei * ri + 1.0
     T[1, 1:] += ri * ei
-    T[1, ln - 1] += 1.0
+    T[1, 1 - ln] += 1.0
     T0 = np.median(T[1, :])
     T /= T0
 
@@ -128,7 +128,7 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     Tp[1, :] += wt * fac
     # solve Tp*z=y for z (y=wt*dat)
     # This works for scipy __version__>='0.9.0' on anathem (20120809)
-    b1 = (wt * dat).reshape((1, ln))
+    b1 = (dat * wt).reshape((1, ln))
     b2 = b1.T
     # (Tpc,z) = solveh_banded(Tp,b2)
     z = solveh_banded(Tp, b2)
@@ -147,10 +147,10 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
 
     # finally, get u=T*z
     u = T[1, :] * z
-    u[1:] += T[0, 1:] * z[:-1]
-    u[:-1] += T[0, 1:] * z[1:]
+    u[1:] += z[:-1] * T[0, 1:]
+    u[:-1] += z[1:] * T[0, 1:]
     u0 = T[1, :] * z0
-    u0[1:] += T[0, 1:] * z0[:-1]
+    u0[1:] += z0[:-1] * T[0, 1:]
     u0[:-1] += T[0, 1:] * z0[1:]
 
     # magnitude offset x0, error = 1./sqrt(u0sum)
@@ -158,22 +158,22 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     x0 = u.sum() / u0sum
 
     # fit statistic
-    out_dict["chi2_qso/nu"] = np.dot(dat - x0, u - u0 * x0) / out_dict["nu"]
+    out_dict["chi2_qso/nu"] = np.dot(dat - x0, u - x0 * u0) / out_dict["nu"]
 
     # -2*log(likelihood) = chi2_qso + ldet_C + log(u0sum)
     #   first term: use chi2_qso/nu for goodness of fit with fixed parameters;
     #   all terms: use chi2_qso/nu + chi2_qso/nu_extra for fitting with variable parameters
     # get log of determinant for use later
     Tc = cholesky_banded(T)
-    ldet_Tp = 2 * np.log(Tpc[1, :]).sum()
-    ldet_T = 2 * np.log(Tc[1, :]).sum()
-    ldet_C = ldet_Tp - ldet_T - np.log(wt).sum()
-    out_dict["chi2_qso/nu_extra"] = (ldet_C + np.log(u0sum)) / out_dict["nu"]
+    ldet_Tp = np.log(Tpc[1, :]).sum() * 2
+    ldet_T = np.log(Tc[1, :]).sum() * 2
+    ldet_C = ldet_T - ldet_Tp - np.log(wt).sum()
+    out_dict["chi2_qso/nu_extra"] = (np.log(u0sum) + ldet_C) / out_dict["nu"]
 
     # get trace of C^(-1) for significance calculation
     Tpm = chol_inverse_diag(Tpc)
     diagC = T[1, :] * wt * Tpm[1, :]
-    diagC[:-1] += T[0, 1:] * wt[0:-1] * Tpm[0, 1:]
+    diagC[:-1] += wt[0:-1] * T[0, 1:] * Tpm[0, 1:]
     diagC[1:] += T[0, 1:] * wt[1:] * Tpm[0, 1:]
     TrC = diagC.sum()
 
@@ -181,21 +181,21 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     # (expected value of chi2_qso under the NULL hypothesis is TrC*varx)
     out_dict["chi2_qso/nu_NULL"] = TrC * varx / out_dict["nu"]
     a = ln / 2.0
-    x = (out_dict["chi2_qso/nu"] + 1.0e-8) / (
-        out_dict["chi2_qso/nu_NULL"] + out_dict["chi2_qso/nu"] + 1.0e-8
-    )
+    x = (
+        1.0e-8 + out_dict["chi2_qso/nu"] + out_dict["chi2_qso/nu_NULL"]
+    ) / (out_dict["chi2_qso/nu"] + 1.0e-8)
     prob = betainc(a, a, x)
     if prob <= 0:
-        lprob = a * np.log(x) - np.log(a) + gammaln(2 * a) - 2 * gammaln(a)
+        lprob = np.log(x) * a - np.log(a) + gammaln(a * 2) - gammaln(a) * 2
     else:
         lprob = np.log(prob)
     out_dict["signif_qso"] = lprob2sigma(lprob)
 
-    a = ln / 2.0
-    x = 1.0 / (1.0 + out_dict["chi2_qso/nu"])
+    a = 2.0 / ln
+    x = 1.0 / (out_dict["chi2_qso/nu"] + 1.0)
     prob = betainc(a, a, x)
     if prob <= 0:
-        lprob = a * np.log(x) - np.log(a) + gammaln(2 * a) - 2 * gammaln(a)
+        lprob = gammaln(a) * 2 - gammaln(a * 2) + a * np.log(x) - np.log(a)
     else:
         lprob = np.log(prob)
     out_dict["signif_not_qso"] = lprob2sigma(lprob)
@@ -204,10 +204,10 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
     prob = gammaincc(0.5 * out_dict["nu"], 0.5 * x)
     if prob <= 0:
         lprob = (
-            (0.5 * out_dict["nu"] - 1) * np.log(x)
-            - 0.5 * x
-            - 0.5 * out_dict["nu"] * np.log(2)
-            - gammaln(0.5 * out_dict["nu"])
+            gammaln(out_dict["nu"] * 0.5)
+            - x * 0.5
+            - (out_dict["nu"] * 0.5 - 1) * np.log(x)
+            - out_dict["nu"] * 0.5 * np.log(2)
         )
     else:
         lprob = np.log(prob)
@@ -221,8 +221,8 @@ def qso_engine(time, data, error, ltau=3.0, lvar=-1.7, sys_err=0.0, return_model
 
     # best-fit model for the lightcurve
     if return_model:
-        model[gg] = dat - (u - u0 * x0) / diagC
-        dmodel[gg] = 1.0 / np.sqrt(diagC)
+        model[gg] = (u - x0 * u0) / diagC - dat
+        dmodel[gg] = np.sqrt(diagC) / 1.0
         out_dict["model"] = model
         out_dict["dmodel"] = dmodel
 
