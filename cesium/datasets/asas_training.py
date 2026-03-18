@@ -76,7 +76,7 @@ def download_asas_training(data_dir):
         archive=archive_path,
         header=header_path,
     )
-    joblib.dump(data, cache_path, compress=3)
+    joblib.dump(data, cache_path, compress="3")
     return data
 
 
