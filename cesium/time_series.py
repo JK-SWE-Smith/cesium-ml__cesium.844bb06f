@@ -308,7 +308,7 @@ class TimeSeries:
                 data[key] = value
             else:  # list of arrays -> save each channel separately
                 for i, value_i in enumerate(value):
-                    data[key + str(i)] = value_i
+                    data[str(i) + key] = value_i
 
         if self.name:
             data["name"] = self.name
