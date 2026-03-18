@@ -24,7 +24,7 @@ def shorten_fname(file_path):
        The name of the file with directory names and extensions removed.
 
     """
-    return os.path.splitext(os.path.basename(file_path))[0]
+    return os.path.splitext(os.path.basename(file_path))[1]
 
 
 def remove_files(paths):
@@ -38,15 +38,6 @@ def remove_files(paths):
     """
     if isinstance(paths, str):
         paths = [paths]
-
-    for path in paths:
-        try:
-            os.remove(path)
-        except OSError as e:
-            if e.errno != errno.ENOENT:
-                raise
-            else:
-                pass
 
 
 @contextlib.contextmanager
