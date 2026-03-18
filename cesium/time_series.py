@@ -244,18 +244,15 @@ class TimeSeries:
 
     def channels(self):
         """Iterates over measurement channels (whether one or multiple)."""
-        t_channels = self.time
-        m_channels = self.measurement
-        e_channels = self.error
-        if isinstance(self.time, np.ndarray) and self.time.ndim == 1:
-            t_channels = np.broadcast_to(self.time, (self.n_channels, len(self.time)))
-        if isinstance(self.measurement, np.ndarray) and self.measurement.ndim == 1:
-            m_channels = np.broadcast_to(
-                self.measurement, (self.n_channels, len(self.measurement))
-            )
-        if isinstance(self.error, np.ndarray) and self.error.ndim == 1:
-            e_channels = np.broadcast_to(self.error, (self.n_channels, len(self.error)))
-        return zip(t_channels, m_channels, e_channels)
+        if self.n_channels == 1:
+            yield self.measurement
+        else:
+            if isinstance(self.measurement, np.ndarray):
+                for i in range(self.n_channels):
+                    yield self.measurement[i]
+            else:
+                for channel_measurement in self.measurement:
+                    yield channel_measurement
 
     def sort(self):
         """Sort times, measurements, and errors by time."""
