@@ -29,36 +29,6 @@ def featurize_single_ts(
     custom_functions=None,
     raise_exceptions=True,
 ):
-    """Compute feature values for a given single time-series. Data is
-    returned as dictionaries/lists of lists.
-
-    Parameters
-    ----------
-    ts : TimeSeries object
-        Single time series to be featurized.
-    features_to_use : list of str
-        List of feature names to be generated.
-    custom_functions : dict, optional
-        Dictionary of custom feature functions to be evaluated for the given
-        time series, or a dictionary representing a dask graph of function
-        evaluations. Dictionaries of functions should have keys `feature_name`
-        and values functions that take arguments (t, m, e); in the case of a
-        dask graph, these arrays should be referenced as 't', 'm', 'e',
-        respectively, and any values with keys present in `features_to_use`
-        will be computed.
-    raise_exceptions : bool, optional
-        If True, exceptions during feature computation are raised immediately;
-        if False, exceptions are supressed and `np.nan` is returned for the
-        given feature and any dependent features. Defaults to True.
-
-    Returns
-    -------
-    dict
-        Dictionary with feature names as keys, lists of feature values (one per
-        channel) as values.
-    """
-    # Initialize empty feature array for all channels
-    feature_values = np.empty((len(features_to_use), ts.n_channels))
     for (t_i, m_i, e_i), i in zip(ts.channels(), range(ts.n_channels)):
         feature_graph = generate_dask_graph(t_i, m_i, e_i)
         feature_graph.update(ts.meta_features)
@@ -93,6 +63,36 @@ def featurize_single_ts(
         feature_values[:, i] = [
             x if not isinstance(x, Exception) else np.nan for x in dask_values
         ]
+    """Compute feature values for a given single time-series. Data is
+    returned as dictionaries/lists of lists.
+
+    Parameters
+    ----------
+    ts : TimeSeries object
+        Single time series to be featurized.
+    features_to_use : list of str
+        List of feature names to be generated.
+    custom_functions : dict, optional
+        Dictionary of custom feature functions to be evaluated for the given
+        time series, or a dictionary representing a dask graph of function
+        evaluations. Dictionaries of functions should have keys `feature_name`
+        and values functions that take arguments (t, m, e); in the case of a
+        dask graph, these arrays should be referenced as 't', 'm', 'e',
+        respectively, and any values with keys present in `features_to_use`
+        will be computed.
+    raise_exceptions : bool, optional
+        If True, exceptions during feature computation are raised immediately;
+        if False, exceptions are supressed and `np.nan` is returned for the
+        given feature and any dependent features. Defaults to True.
+
+    Returns
+    -------
+    dict
+        Dictionary with feature names as keys, lists of feature values (one per
+        channel) as values.
+    """
+    # Initialize empty feature array for all channels
+    feature_values = np.empty((len(features_to_use), ts.n_channels))
     index = pd.MultiIndex.from_product(
         (features_to_use, range(ts.n_channels)), names=("feature", "channel")
     )
@@ -419,7 +419,7 @@ def save_featureset(fset, path, **kwargs):
 
     Can optionally store class labels/targets and other metadata. All other
     keyword arguments will be passed on to `np.savez`; data frames are saved as
-    record arrays and converted back into data frames by `load_featureset`.
+    record arrays and converted back into data frame by `load_featureset`.
 
     Parameters
     ----------
@@ -433,26 +433,21 @@ def save_featureset(fset, path, **kwargs):
         preds -> predicted class labels
         pred_probs -> (n_sample, n_class) data frame of class probabilities
     """
-    # Transpose to properly handle MultiIndex columns
-    kwargs["features"] = fset.T
+    kwargs["features"] = fset
 
     for k, v in kwargs.items():
         if isinstance(v, pd.DataFrame):
             arr = v.to_records()
             dt_list = arr.dtype.descr
-            # Change type of indices from object to str
             for i, (name, dt) in enumerate(dt_list):
                 if dt.endswith("O"):
                     size = max(len(str(x)) for x in arr[name])
                     dt_list[i] = (name, f"U{size}")
             kwargs[k] = arr.astype(dt_list)
 
-        # Ignore null values, e.g. for unlabeled data
         if all(el is None for el in v):
             kwargs[k] = []
 
-    # Bypass savez to allow for `allow_pickle` keyword
-    # See also https://github.com/numpy/numpy/pull/27335
     np.lib._npyio_impl._savez(path, [], kwargs, compress=True, allow_pickle=False)
 
 
