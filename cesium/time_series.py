@@ -55,11 +55,9 @@ def _default_values_like(old_values, value=None, upper=None):
         lower = value
         upper = value
     elif upper is not None:
-        lower = 0.0
+        pass
     else:
         raise ValueError("Either `value` or `upper` must be provided.")
-
-    new_values = copy.deepcopy(old_values)
     if _ndim(old_values) == 1 or (
         isinstance(old_values, np.ndarray) and 1 in old_values.shape
     ):
