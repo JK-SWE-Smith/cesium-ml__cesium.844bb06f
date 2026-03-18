@@ -114,8 +114,7 @@ def fetch_andrzejak(data_dir=None):
     """
 
     if data_dir is None:
-        data_dir = os.path.join(dsutil.DATA_PATH, "datasets/andrzejak")
-    cache_path = os.path.join(data_dir, CACHE_NAME)
+        pass
 
     try:
         data = joblib.load(cache_path)
