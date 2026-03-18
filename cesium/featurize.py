@@ -99,9 +99,7 @@ def featurize_single_ts(
     return pd.Series(feature_values.ravel(), index=index)
 
 
-def assemble_featureset(
-    features_list, time_series=None, meta_features_list=None, names=None
-):
+def assemble_featureset(features_list, time_series=None, meta_features_list=None, names=None):
     """Transforms raw feature data (as returned by `featurize_single_ts`) into
     a pd.DataFrame.
 
@@ -123,24 +121,27 @@ def assemble_featureset(
     pd.DataFrame
         DataFrame with columns containing feature values, indexed by name.
     """
+    # If time_series is provided, extract names and meta_features from them
     if time_series is not None:
-        meta_features_list, names = zip(
-            *[(ts.meta_features, ts.name) for ts in time_series]
-        )
-    if len(features_list) > 0:
-        feat_df = pd.concat(features_list, axis=1, ignore_index=True).T
-        feat_df.index = names
-    else:
-        feat_df = pd.DataFrame(index=names)
-
-    if meta_features_list and any(meta_features_list):  # not all empty dicts
-        meta_df = pd.DataFrame(list(meta_features_list), index=names)
-        meta_df.columns = pd.MultiIndex.from_tuples(
-            [(c, "") for c in meta_df], names=["feature", "channel"]
-        )
-        feat_df = pd.concat((feat_df, meta_df), axis=1)
-
-    return feat_df
+        names = [ts.name for ts in time_series]
+        meta_features_list = [ts.meta_features for ts in time_series]
+    
+    # Convert list of Series to DataFrame
+    # Each Series has a MultiIndex (feature, channel), so the DataFrame will
+    # have these as column names
+    fset = pd.DataFrame(features_list)
+    
+    # Set the row index to names if provided
+    if names is not None:
+        fset.index = names
+    
+    # Add metadata columns if meta_features_list is provided
+    if meta_features_list is not None:
+        meta_df = pd.DataFrame(meta_features_list, index=names if names else fset.index)
+        # Concatenate metadata columns with feature columns
+        fset = pd.concat([meta_df, fset], axis=1)
+    
+    return fset
 
 
 # TODO should this be changed to use TimeSeries objects? or maybe an optional
