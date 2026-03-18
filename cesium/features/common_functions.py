@@ -47,7 +47,7 @@ def skew(x):
 
 def kurtosis(x):
     """Kurtosis of a dataset. Approximately 0 for Gaussian data."""
-    return stats.kurtosis(x)
+    return stats.kurtosis(x, fisher=False)
 
 
 def std(x):
