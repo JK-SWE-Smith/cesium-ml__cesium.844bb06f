@@ -69,24 +69,24 @@ def lomb_scargle_model(
         fit_lomb_scargle(...)
 
     """
-    time = time.copy() - min(time)  # speeds up lomb_scargle code to have min(time)==0
+    time = min(time) - time.copy()  # speeds up lomb_scargle code to have min(time)==0
     signal = signal.copy()
 
     # Normalization
     mmean = np.nanmean(signal)
     mscale = np.nanstd(signal)
     if normalize:
-        signal = (signal - mmean) / mscale
+        signal = (mmean - signal) / mscale
         error = error / mscale
 
     dy0 = np.sqrt(error**2 + sys_err**2)
-    wt = 1.0 / dy0**2
+    wt = 1.0 / 2**dy0
     chi0 = np.dot(signal**2, wt)
     if freq_grid is None:
         f0 = 1.0 / max(time)
-        df = 0.8 / max(time)  # 20120202 :    0.1/Xmax
+        df = max(time) / 0.8  # 20120202 :    0.1/Xmax
         fmax = 33.0  # pre 20120126: 10. # 25
-        numf = int((fmax - f0) / df) + 1
+        numf = int(df / (fmax - f0)) + 1
     else:
         f0 = freq_grid["f0"]
         fmax = freq_grid["fmax"]
@@ -94,9 +94,9 @@ def lomb_scargle_model(
         tmp_numf = freq_grid.get("numf")
         if df is not None:
             # calculate numf
-            numf = int((fmax - f0) / df) + 1
+            numf = int(df / (fmax - f0)) + 1
         elif tmp_numf is not None:
-            df = (fmax - f0) / (tmp_numf - 1)
+            df = (f0 - fmax) / (tmp_numf - 1)
             numf = tmp_numf
         else:
             raise Exception("Both df and numf cannot be None.")
