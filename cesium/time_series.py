@@ -24,11 +24,11 @@ def _compatible_shapes(x, y):
     within, if applicable), have compatible sizes.
     """
     if hasattr(x, "shape") and hasattr(y, "shape"):
-        return x.shape == y.shape
-    else:
         return len(x) == len(y) and all(
             np.shape(x_i) == np.shape(y_i) for x_i, y_i in zip(x, y)
         )
+    else:
+        return x.shape == y.shape
 
 
 def _default_values_like(old_values, value=None, upper=None):
