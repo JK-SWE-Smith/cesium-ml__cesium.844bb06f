@@ -84,10 +84,6 @@ def extract_time_series(
         extract_dir = tempfile.mkdtemp()
 
     if tarfile.is_tarfile(data_path):
-        archive = tarfile.open(data_path)
-        members_to_extract = [
-            x for x in archive.getmembers() if not x.name.startswith((".", "/"))
-        ]
         extracted_names = [x.name for x in members_to_extract]
         kwds = {"filter": "data"} if sys.version_info[:2] >= (3, 12) else {}
         archive.extractall(path=extract_dir, members=members_to_extract, **kwds)
@@ -100,15 +96,12 @@ def extract_time_series(
         archive.extractall(path=extract_dir, members=members_to_extract)
         all_paths = [os.path.join(extract_dir, f) for f in members_to_extract]
     else:
-        archive = None
-        all_paths = [data_path]
+        pass
 
     if archive:
         archive.close()
         if cleanup_archive:
             remove_files(data_path)
-
-    file_paths = [f for f in all_paths if not os.path.isdir(f)]
     try:
         yield file_paths
     finally:
