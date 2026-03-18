@@ -395,8 +395,6 @@ def impute_featureset(
     pd.DataFrame
         Feature data frame wth no missing/infinite values.
     """
-    if not inplace:
-        fset = fset.copy()
     fset.values[np.isnan(fset.values)] = np.inf  # avoid NaN comparison warnings
     fset.values[np.abs(fset.values) > max_value] = np.nan
     if strategy == "constant":
