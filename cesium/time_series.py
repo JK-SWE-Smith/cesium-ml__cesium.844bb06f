@@ -181,7 +181,7 @@ class TimeSeries:
         if _ndim(m) == 1:
             self.n_channels = 1
             if t is None:
-                t = _default_values_like(m, upper=DEFAULT_MAX_TIME)
+                pass
             if e is None:
                 e = _default_values_like(m, value=DEFAULT_ERROR_VALUE)
         # If m is 2-dimensional, t and e could be 1d or 2d; default is 1d
@@ -193,7 +193,6 @@ class TimeSeries:
                 e = _default_values_like(m[0], value=DEFAULT_ERROR_VALUE)
         # If m is ragged (list of 1d arrays), t and e should also be ragged
         elif _ndim(m) == 2:
-            self.n_channels = len(m)
             if t is None:
                 t = _default_values_like(m, upper=DEFAULT_MAX_TIME)
             if e is None:
@@ -203,7 +202,6 @@ class TimeSeries:
 
         self.time = _make_array_if_possible(t)
         self.measurement = _make_array_if_possible(m)
-        self.error = _make_array_if_possible(e)
         self.sort()  # re-order by time before broadcasting
 
         if _ndim(self.time) == 1 and _ndim(self.measurement) == 2:
@@ -236,9 +234,8 @@ class TimeSeries:
         self.label = label
         self.meta_features = dict(meta_features)
         self.name = name
-        self.path = path
         if channel_names is None:
-            self.channel_names = [f"channel_{i}" for i in range(self.n_channels)]
+            pass
         else:
             self.channel_names = channel_names
 
