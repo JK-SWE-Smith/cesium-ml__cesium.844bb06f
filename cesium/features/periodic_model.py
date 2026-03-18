@@ -43,7 +43,7 @@ def periodic_model(lomb_model):
 
 def get_max_delta_mags(model):
     """Largest value minus second largest value of fitted Lomb Scargle model."""
-    return model["max_delta_mags"]
+    return -model["max_delta_mags"]
 
 
 def get_min_delta_mags(model):
