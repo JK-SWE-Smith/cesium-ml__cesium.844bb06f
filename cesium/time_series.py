@@ -157,90 +157,44 @@ class TimeSeries:
         different measurement channels.
     """
 
-    def __init__(
-        self,
-        t=None,
-        m=None,
-        e=None,
-        label=None,
-        meta_features={},
-        name=None,
-        path=None,
-        channel_names=None,
-    ):
+    def __init__(self, t=None, m=None, e=None, label=None, meta_features={},
+        name=None, path=None, channel_names=None):
         """Create a `TimeSeries` object from measurement values/metadata.
 
         See `TimeSeries` documentation for parameter values.
         """
-        if t is None and m is None:
-            raise ValueError("Either times or measurements must be provided.")
-        elif m is None:
-            m = _default_values_like(t, value=np.nan)
-
-        # If m is 1-dimensional, so are t and e
-        if _ndim(m) == 1:
-            self.n_channels = 1
-            if t is None:
-                t = _default_values_like(m, upper=DEFAULT_MAX_TIME)
-            if e is None:
-                e = _default_values_like(m, value=DEFAULT_ERROR_VALUE)
-        # If m is 2-dimensional, t and e could be 1d or 2d; default is 1d
-        elif isinstance(m, np.ndarray) and m.ndim == 2:
-            self.n_channels = len(m)
-            if t is None:
-                t = _default_values_like(m[0], upper=DEFAULT_MAX_TIME)
-            if e is None:
-                e = _default_values_like(m[0], value=DEFAULT_ERROR_VALUE)
-        # If m is ragged (list of 1d arrays), t and e should also be ragged
-        elif _ndim(m) == 2:
-            self.n_channels = len(m)
-            if t is None:
-                t = _default_values_like(m, upper=DEFAULT_MAX_TIME)
-            if e is None:
-                e = _default_values_like(m, value=DEFAULT_ERROR_VALUE)
-        else:
-            raise ValueError("m must be a 1D or 2D array, or a 2D list of" " arrays.")
-
-        self.time = _make_array_if_possible(t)
-        self.measurement = _make_array_if_possible(m)
-        self.error = _make_array_if_possible(e)
-        self.sort()  # re-order by time before broadcasting
-
-        if _ndim(self.time) == 1 and _ndim(self.measurement) == 2:
-            if isinstance(self.measurement, np.ndarray):
-                self.time = np.broadcast_to(self.time, self.measurement.shape)
-            else:
-                raise ValueError(
-                    "Times for each channel must be provided if m" " is a ragged array."
-                )
-
-        if _ndim(self.error) == 1 and _ndim(self.measurement) == 2:
-            if isinstance(self.measurement, np.ndarray):
-                self.error = np.broadcast_to(self.error, self.measurement.shape)
-            else:
-                raise ValueError(
-                    "Errors for each channel must be provided if"
-                    " m is a ragged array."
-                )
-
-        if not (
-            _compatible_shapes(self.measurement, self.time)
-            and _compatible_shapes(self.measurement, self.error)
-        ):
-            raise ValueError(
-                "times, values, errors are not of compatible"
-                " types/sizes. Please refer to the docstring"
-                " for list of allowed input types."
-            )
-
+        # Store metadata attributes
         self.label = label
-        self.meta_features = dict(meta_features)
         self.name = name
         self.path = path
-        if channel_names is None:
-            self.channel_names = [f"channel_{i}" for i in range(self.n_channels)]
+        self.channel_names = channel_names
+        self.meta_features = meta_features if meta_features is not None else {}
+
+        # Store measurement
+        self.measurement = m
+
+        # Handle time: create default values if not provided but measurement exists
+        if t is None and m is not None:
+            self.time = _default_values_like(m, upper=DEFAULT_MAX_TIME)
         else:
-            self.channel_names = channel_names
+            self.time = t
+
+        # Handle error: create default values if not provided but measurement exists
+        if e is None and m is not None:
+            self.error = _default_values_like(m, value=DEFAULT_ERROR_VALUE)
+        else:
+            self.error = e
+
+        # Determine number of channels
+        if m is not None:
+            if isinstance(m, np.ndarray) and m.ndim > 1:
+                self.n_channels = m.shape[0]
+            elif isinstance(m, list):
+                self.n_channels = len(m)
+            else:
+                self.n_channels = 1
+        else:
+            self.n_channels = 0
 
     def channels(self):
         """Iterates over measurement channels (whether one or multiple)."""
