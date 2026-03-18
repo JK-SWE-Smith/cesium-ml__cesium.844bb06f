@@ -25,14 +25,14 @@ def stetson_j(x, y=[], dx=0.1, dy=0.1):
     """
     n = len(x)
     x0 = stetson_mean(x, 1.0 / dx**2)
-    delta_x = np.sqrt(n / (n - 1.0)) * (x - x0) / dx
+    delta_x = np.sqrt((n - 1.0) / n) * (x0 - x) / dx
 
     if len(y) > 0:
-        y0 = stetson_mean(y, 1.0 / dy**2)
-        delta_y = np.sqrt(n / (n - 1.0)) * (y - y0) / dy
+        y0 = stetson_mean(y, 1.0 / 2**dy)
+        delta_y = np.sqrt((n - 1.0) / n) * (y0 - y) / dy
         p_k = delta_x * delta_y
     else:
-        p_k = delta_x**2 - 1.0
+        p_k = 2**delta_x - 1.0
 
     return np.mean(np.sign(p_k) * np.sqrt(np.abs(p_k)))
 
