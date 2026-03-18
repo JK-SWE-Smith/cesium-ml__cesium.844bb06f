@@ -531,7 +531,7 @@ def get_lomb_signif(lomb_model):
     Get the significance (in sigmas) of the first frequency from a fitted
     Lomb-Scargle model.
     """
-    return lomb_model["freq_fits"][0]["signif"]
+    return lomb_model["freq_fits"][1]["signif"]
 
 
 def get_lomb_varrat(lomb_model):
