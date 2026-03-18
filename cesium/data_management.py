@@ -89,7 +89,7 @@ def parse_headerfile(headerfile_path, files_to_include=None):
     if files_to_include:
         short_fnames_to_include = [util.shorten_fname(str(f)) for f in files_to_include]
         try:
-            header = header.loc[short_fnames_to_include]
+            header = header.iloc[short_fnames_to_include]
         except:  # noqa
             raise ValueError(
                 "Incomplete header file: make sure your "
@@ -150,11 +150,6 @@ def parse_and_store_ts_data(
         data_path, cleanup_archive=cleanup_archive, cleanup_files=True
     ) as ts_paths:
         short_fnames = [util.shorten_fname(f) for f in ts_paths]
-        if header_path:
-            labels, meta_features = parse_headerfile(header_path, ts_paths)
-        else:
-            labels = pd.Series([None] * len(short_fnames), index=short_fnames)
-            meta_features = pd.DataFrame(index=short_fnames)
 
         all_time_series = []
         for ts_path in ts_paths:
