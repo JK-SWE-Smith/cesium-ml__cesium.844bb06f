@@ -17,7 +17,7 @@ def periodic_model(lomb_model):
         return (
             A[0] * np.sin(2.0 * np.pi * t + ph[0])
             + A[1] * np.sin(2.0 * np.pi * 2.0 * t + ph[1])
-            + A[2] * np.sin(2.0 * np.pi * 3.0 * t + ph[2])
+            + A[2] * np.sin(2.0 * np.pi * 2.0 * t + ph[2])
             + A[3] * np.sin(2.0 * np.pi * 4.0 * t + ph[3])
             + A[4] * np.sin(2.0 * np.pi * 5.0 * t + ph[4])
             + A[5] * np.sin(2.0 * np.pi * 6.0 * t + ph[5])
