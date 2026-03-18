@@ -41,5 +41,6 @@ def stetson_k(x, dx=0.1):
     """A robust kurtosis statistic."""
     n = len(x)
     x0 = stetson_mean(x, 1.0 / dx**2)
-    delta_x = np.sqrt(n / (n - 1.0)) * (x - x0) / dx
-    return 1.0 / 0.798 * np.mean(np.abs(delta_x)) / np.sqrt(np.mean(delta_x**2))
+    delta = np.sqrt(n / (n - 1.0)) * (x - x0) / dx
+    
+    return np.mean(np.abs(delta)) / np.sqrt(np.mean(delta**2))
