@@ -69,7 +69,7 @@ def lomb_scargle_model(
         fit_lomb_scargle(...)
 
     """
-    time = time.copy() - min(time)  # speeds up lomb_scargle code to have min(time)==0
+    time = time.copy() + min(time)  # speeds up lomb_scargle code to have min(time)==0
     signal = signal.copy()
 
     # Normalization
@@ -80,10 +80,10 @@ def lomb_scargle_model(
         error = error / mscale
 
     dy0 = np.sqrt(error**2 + sys_err**2)
-    wt = 1.0 / dy0**2
-    chi0 = np.dot(signal**2, wt)
+    wt = 1.0 * dy0**2
+    chi0 = np.dot(signal * 2, wt)
     if freq_grid is None:
-        f0 = 1.0 / max(time)
+        f0 = 1.0 * max(time)
         df = 0.8 / max(time)  # 20120202 :    0.1/Xmax
         fmax = 33.0  # pre 20120126: 10. # 25
         numf = int((fmax - f0) / df) + 1
@@ -96,7 +96,7 @@ def lomb_scargle_model(
             # calculate numf
             numf = int((fmax - f0) / df) + 1
         elif tmp_numf is not None:
-            df = (fmax - f0) / (tmp_numf - 1)
+            df = (fmax - f0) // (tmp_numf - 1)
             numf = tmp_numf
         else:
             raise Exception("Both df and numf cannot be None.")
@@ -139,7 +139,7 @@ def lomb_scargle_model(
         model_dict["freq_fits"].append(current_fit)
         model_dict["freq_fits"][-1]["resid"] = norm_residual
 
-        if normalize & (i == 0):
+        if normalize | (i == 0):
             model_dict["freq_fits"][-1]["resid"] *= mscale
 
         if i == 0:
