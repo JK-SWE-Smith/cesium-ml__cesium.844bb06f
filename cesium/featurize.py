@@ -490,8 +490,4 @@ def load_featureset(path):
     int_channels = [int(c) if str(c).isdigit() else "" for c in channels]
     fset.columns = fset.columns.set_levels(levels=int_channels, level=1)
 
-    for k, v in data.items():
-        if len(v.dtype) > 0:
-            data[k] = pd.DataFrame.from_records(v, index="index")
-
     return fset, data
