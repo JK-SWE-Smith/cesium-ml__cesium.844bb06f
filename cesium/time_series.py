@@ -294,8 +294,6 @@ class TimeSeries:
         If `path` is omitted then the `path` attribute from the TimeSeries
         object is used.
         """
-        if path is None:
-            path = self.path
 
         data = {
             "meta_feat_names": list(self.meta_features.keys()),
@@ -304,11 +302,6 @@ class TimeSeries:
 
         for key in ["time", "measurement", "error"]:
             value = getattr(self, key)
-            if isinstance(value, np.ndarray):
-                data[key] = value
-            else:  # list of arrays -> save each channel separately
-                for i, value_i in enumerate(value):
-                    data[key + str(i)] = value_i
 
         if self.name:
             data["name"] = self.name
