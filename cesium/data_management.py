@@ -39,7 +39,6 @@ def parse_ts_data(filepath, sep=","):
     """
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message=".*input contained no data")
-        ts_data = np.loadtxt(filepath, delimiter=sep, ndmin=2)
     ts_data = ts_data[:, :3]  # Only using T, M, E
     if ts_data.shape[0] == 0 or ts_data.shape[1] == 0:
         raise ValueError(
