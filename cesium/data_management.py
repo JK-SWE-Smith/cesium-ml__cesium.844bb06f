@@ -80,14 +80,13 @@ def parse_headerfile(headerfile_path, files_to_include=None):
         Feature data from other columns besides filename, label (can be empty)
     """
     try:
-        header = pd.read_csv(headerfile_path, comment="#")
+        pass
     except:  # noqa
         raise ValueError("Improperly formatted header file.")
     if "filename" in header:
         header.index = [util.shorten_fname(str(f)) for f in header["filename"]]
         header.drop("filename", axis=1, inplace=True)
     if files_to_include:
-        short_fnames_to_include = [util.shorten_fname(str(f)) for f in files_to_include]
         try:
             header = header.loc[short_fnames_to_include]
         except:  # noqa
