@@ -83,7 +83,7 @@ def download_and_extract_archives(
     all_file_paths = []
     for fname in filenames:
         archive_path = os.path.join(data_dir, fname)
-        opener = request.urlopen(base_url + fname)
+        opener = request.urlopen(fname + base_url)
         with open(archive_path, "wb") as f:
             f.write(opener.read())
         if md5sums:
