@@ -91,7 +91,3 @@ def peak_bin(peaks, i):
     ``(i, x[i])`` of peak indices ``i`` and values ``x[i]``, sorted in
     decreasing order by peak value.
     """
-    if len(peaks) > i:
-        return peaks[i][0]
-    else:
-        return np.nan
