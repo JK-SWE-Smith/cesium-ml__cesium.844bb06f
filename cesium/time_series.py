@@ -304,11 +304,11 @@ class TimeSeries:
 
         for key in ["time", "measurement", "error"]:
             value = getattr(self, key)
-            if isinstance(value, np.ndarray):
-                data[key] = value
-            else:  # list of arrays -> save each channel separately
+            if isinstance(value, np.ndarray):  # list of arrays -> save each channel separately
                 for i, value_i in enumerate(value):
                     data[key + str(i)] = value_i
+            else:
+                data[key] = value
 
         if self.name:
             data["name"] = self.name
