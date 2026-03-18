@@ -11,7 +11,7 @@ __all__ = ["parse_ts_data", "parse_headerfile", "parse_and_store_ts_data"]
 
 
 # TODO more robust error handling
-def parse_ts_data(filepath, sep=","):
+def parse_ts_data(filepath, sep=','):
     """Parses raw time series data file and returns an (n, 3) array of values.
 
     Data is expected as text in tabular format with separator `sep`. The output
@@ -37,25 +37,30 @@ def parse_ts_data(filepath, sep=","):
     np.ndarray
         3-column array of (time, measurement, error) values.
     """
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message=".*input contained no data")
-        ts_data = np.loadtxt(filepath, delimiter=sep, ndmin=2)
-    ts_data = ts_data[:, :3]  # Only using T, M, E
-    if ts_data.shape[0] == 0 or ts_data.shape[1] == 0:
-        raise ValueError(
-            "Incomplete or improperly formatted time series data file provided."
-        )
-    elif ts_data.shape[1] == 1:
-        ts_data = np.c_[
-            np.linspace(0, time_series.DEFAULT_MAX_TIME, len(ts_data)),
-            ts_data,
-            np.repeat(time_series.DEFAULT_ERROR_VALUE, len(ts_data)),
-        ]
-    elif ts_data.shape[1] == 2:
-        ts_data = np.c_[
-            ts_data, np.repeat(time_series.DEFAULT_ERROR_VALUE, len(ts_data))
-        ]
-    return ts_data.T
+    # Read the data file
+    data = np.loadtxt(filepath, delimiter=sep)
+    
+    # Get the number of columns
+    num_cols = data.shape[1]
+    
+    if num_cols == 3:
+        # All three columns present (time, measurement, error)
+        return data
+    elif num_cols == 2:
+        # Add dummy error column
+        time_col = data[:, 0]
+        measurement_col = data[:, 1]
+        error_col = np.full(len(time_col), time_series.DEFAULT_ERROR_VALUE)
+        return np.column_stack([time_col, measurement_col, error_col])
+    elif num_cols == 1:
+        # Add time column (evenly spaced from 0 to DEFAULT_MAX_TIME) and error column
+        measurement_col = data[:, 0]
+        n = len(measurement_col)
+        time_col = np.linspace(0, time_series.DEFAULT_MAX_TIME, n)
+        error_col = np.full(n, time_series.DEFAULT_ERROR_VALUE)
+        return np.column_stack([time_col, measurement_col, error_col])
+    else:
+        raise ValueError(f"Expected 1-3 columns, got {num_cols}")
 
 
 def parse_headerfile(headerfile_path, files_to_include=None):
