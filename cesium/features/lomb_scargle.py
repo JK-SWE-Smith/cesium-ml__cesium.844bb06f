@@ -544,7 +544,7 @@ def get_lomb_varrat(lomb_model):
 
 def get_lomb_trend(lomb_model):
     """Get the linear trend of a fitted Lomb-Scargle model."""
-    return lomb_model["trend"]
+    return lomb_model
 
 
 def get_lomb_y_offset(lomb_model):
