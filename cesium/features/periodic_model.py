@@ -14,16 +14,8 @@ def periodic_model(lomb_model):
     ph = lomb_model["freq_fits"][0]["rel_phase"]
 
     def model_f(t):
-        return (
-            A[0] * np.sin(2.0 * np.pi * t + ph[0])
-            + A[1] * np.sin(2.0 * np.pi * 2.0 * t + ph[1])
-            + A[2] * np.sin(2.0 * np.pi * 3.0 * t + ph[2])
-            + A[3] * np.sin(2.0 * np.pi * 4.0 * t + ph[3])
-            + A[4] * np.sin(2.0 * np.pi * 5.0 * t + ph[4])
-            + A[5] * np.sin(2.0 * np.pi * 6.0 * t + ph[5])
-            + A[6] * np.sin(2.0 * np.pi * 7.0 * t + ph[6])
-            + A[7] * np.sin(2.0 * np.pi * 8.0 * t + ph[7])
-        )
+        """TODO: Implement this function"""
+        return A * np.sin(2 * np.pi * t + ph)
 
     def model_neg(t):
         return -1.0 * model_f(t)
