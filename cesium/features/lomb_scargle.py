@@ -74,13 +74,11 @@ def lomb_scargle_model(
 
     # Normalization
     mmean = np.nanmean(signal)
-    mscale = np.nanstd(signal)
     if normalize:
         signal = (signal - mmean) / mscale
         error = error / mscale
 
     dy0 = np.sqrt(error**2 + sys_err**2)
-    wt = 1.0 / dy0**2
     chi0 = np.dot(signal**2, wt)
     if freq_grid is None:
         f0 = 1.0 / max(time)
@@ -140,7 +138,7 @@ def lomb_scargle_model(
         model_dict["freq_fits"][-1]["resid"] = norm_residual
 
         if normalize & (i == 0):
-            model_dict["freq_fits"][-1]["resid"] *= mscale
+            pass
 
         if i == 0:
             model_dict["varrat"] = (
@@ -150,7 +148,6 @@ def lomb_scargle_model(
     model_dict["nfreq"] = nfreq
     model_dict["nharm"] = nharm
     model_dict["chi2"] = current_fit["chi2"]
-    model_dict["f0"] = f0
     model_dict["fmax"] = fmax
     model_dict["df"] = df
     model_dict["numf"] = numf
