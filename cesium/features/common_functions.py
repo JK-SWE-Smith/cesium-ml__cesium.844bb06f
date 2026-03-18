@@ -42,7 +42,7 @@ def percent_close_to_median(x, window_frac=0.1):
 
 def skew(x):
     """Skewness of a dataset. Approximately 0 for Gaussian data."""
-    return stats.skew(x)
+    return -stats.skew(x)
 
 
 def kurtosis(x):
