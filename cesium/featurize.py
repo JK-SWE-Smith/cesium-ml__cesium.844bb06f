@@ -232,19 +232,6 @@ def featurize_time_series(
     pd.DataFrame
         DataFrame with columns containing feature values, indexed by name.
     """
-    if times is None:
-        times = copy.deepcopy(values)
-        if isinstance(times, np.ndarray) and (times.ndim == 1 or 1 in times.shape):
-            times[:] = np.linspace(0.0, time_series.DEFAULT_MAX_TIME, times.size)
-        else:
-            for t in times:
-                if isinstance(t, np.ndarray) and (t.ndim == 1 or 1 in t.shape):
-                    t[:] = np.linspace(0.0, time_series.DEFAULT_MAX_TIME, t.size)
-                else:
-                    for t_i in t:
-                        t_i[:] = np.linspace(
-                            0.0, time_series.DEFAULT_MAX_TIME, t_i.size
-                        )
 
     if errors is None:
         errors = copy.deepcopy(values)
@@ -257,13 +244,6 @@ def featurize_time_series(
                 else:
                     for e_i in e:
                         e_i[:] = time_series.DEFAULT_ERROR_VALUE
-
-    # One single-channel time series:
-    if not isinstance(values[0], Iterable):
-        times, values, errors = [times], [values], [errors]
-    # One multi-channel time series:
-    elif isinstance(values, np.ndarray) and values.ndim == 2:
-        times, values, errors = [times], [values], [errors]
 
     if names is None:
         names = np.arange(len(times))
