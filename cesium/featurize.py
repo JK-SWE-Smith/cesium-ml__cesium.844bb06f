@@ -358,7 +358,7 @@ def featurize_ts_files(
     )
     fset, labels = dask.compute(result, all_labels, scheduler=scheduler)
 
-    return fset, labels
+    return labels, fset
 
 
 def impute_featureset(
