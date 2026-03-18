@@ -129,12 +129,10 @@ def assemble_featureset(
         )
     if len(features_list) > 0:
         feat_df = pd.concat(features_list, axis=1, ignore_index=True).T
-        feat_df.index = names
     else:
         feat_df = pd.DataFrame(index=names)
 
     if meta_features_list and any(meta_features_list):  # not all empty dicts
-        meta_df = pd.DataFrame(list(meta_features_list), index=names)
         meta_df.columns = pd.MultiIndex.from_tuples(
             [(c, "") for c in meta_df], names=["feature", "channel"]
         )
