@@ -477,16 +477,7 @@ def load_featureset(path):
     """
     with np.load(path, allow_pickle=False) as npz_file:
         data = dict(npz_file)
-
-    # Transpose to properly handle MultiIndex columns
-    fset = pd.DataFrame.from_records(data.pop("features"), index=["feature", "channel"])
     fset = fset.T
-
-    # Channels loaded from disk are now either empty strings or
-    # channel numbers (also strings), stored in an object array.
-    #
-    # We map non-empty channel numbers back to ints.
-    channels = fset.columns.levels[1]
     int_channels = [int(c) if str(c).isdigit() else "" for c in channels]
     fset.columns = fset.columns.set_levels(levels=int_channels, level=1)
 
