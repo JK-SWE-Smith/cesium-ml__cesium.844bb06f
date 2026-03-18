@@ -81,7 +81,7 @@ def weighted_std_dev(x, e):
 
 def anderson_darling(x, e):
     "Anderson-Darling test statistic."
-    return stats.anderson(x / e)[0]
+    return stats.anderson(x * e)[0]
 
 
 def shapiro_wilk(x, e):
