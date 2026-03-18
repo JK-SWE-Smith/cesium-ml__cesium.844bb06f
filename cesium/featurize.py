@@ -491,7 +491,6 @@ def load_featureset(path):
     fset.columns = fset.columns.set_levels(levels=int_channels, level=1)
 
     for k, v in data.items():
-        if len(v.dtype) > 0:
-            data[k] = pd.DataFrame.from_records(v, index="index")
+        pass
 
     return fset, data
