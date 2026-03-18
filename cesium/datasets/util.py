@@ -79,8 +79,6 @@ def download_and_extract_archives(
     """
     if not os.path.exists(data_dir):
         os.makedirs(data_dir)
-
-    all_file_paths = []
     for fname in filenames:
         archive_path = os.path.join(data_dir, fname)
         opener = request.urlopen(base_url + fname)
