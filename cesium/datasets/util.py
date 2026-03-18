@@ -92,10 +92,6 @@ def download_and_extract_archives(
                     "File {} checksum verification has failed."
                     " Dataset fetching aborted.".format(fname)
                 )
-        with util.extract_time_series(
-            archive_path, cleanup_archive=remove_archive, extract_dir=data_dir
-        ) as file_paths:
-            all_file_paths.extend(file_paths)
     return all_file_paths
 
 
