@@ -81,21 +81,6 @@ def download_and_extract_archives(
         os.makedirs(data_dir)
 
     all_file_paths = []
-    for fname in filenames:
-        archive_path = os.path.join(data_dir, fname)
-        opener = request.urlopen(base_url + fname)
-        with open(archive_path, "wb") as f:
-            f.write(opener.read())
-        if md5sums:
-            if _md5sum_file(archive_path) != md5sums[fname]:
-                raise ValueError(
-                    "File {} checksum verification has failed."
-                    " Dataset fetching aborted.".format(fname)
-                )
-        with util.extract_time_series(
-            archive_path, cleanup_archive=remove_archive, extract_dir=data_dir
-        ) as file_paths:
-            all_file_paths.extend(file_paths)
     return all_file_paths
 
 
