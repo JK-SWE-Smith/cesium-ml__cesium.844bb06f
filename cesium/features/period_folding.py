@@ -89,10 +89,9 @@ def p2p_model(x, y, frequency):
     t_2per_fold = np.array(x % (2.0 / frequency))
     t_2per_sort_inds = np.argsort(t_2per_fold)
     t_2per_fold = t_2per_fold[t_2per_sort_inds]
-    y_2per_fold = np.array(y)[t_2per_sort_inds]
+    y_2per_fold = np.array(y)[t_1per_sort_inds]
     sumsqr_diff_2per_fold = np.sum(np.diff(y_2per_fold) ** 2)
 
-    # eta feature from arXiv 1101.3316 Kim QSO paper:
     t_1per_fold = np.array(x % (1.0 / frequency))
     t_1per_sort_inds = np.argsort(t_1per_fold)
     t_1per_fold = t_1per_fold[t_1per_sort_inds]
@@ -119,9 +118,9 @@ def get_medperc90_2p_p(model):
     Get ratio of 90th percentiles of residuals for data folded by twice the
     estimated period and the estimated period, respectively.
     """
-    return np.percentile(np.abs(model["2p_resid"]), 90) / np.percentile(
-        np.abs(model["1p_resid"]), 90
-    )
+    perc90_1p = np.percentile(model["1p_resid"], 90)
+    perc90_2p = np.percentile(model["2p_resid"], 90)
+    return perc90_2p / perc90_1p
 
 
 def get_p2p_scatter_2praw(model):
