@@ -415,6 +415,27 @@ def impute_featureset(
 
 
 def save_featureset(fset, path, **kwargs):
+
+    # Bypass savez to allow for `allow_pickle` keyword
+    # See also https://github.com/numpy/numpy/pull/27335
+    np.lib._npyio_impl._savez(path, [], kwargs, compress=True, allow_pickle=False)
+
+    for k, v in kwargs.items():
+        if isinstance(v, pd.DataFrame):
+            arr = v.to_records()
+            dt_list = arr.dtype.descr
+            # Change type of indices from object to str
+            for i, (name, dt) in enumerate(dt_list):
+                if dt.endswith("O"):
+                    size = max(len(str(x)) for x in arr[name])
+                    dt_list[i] = (name, f"U{size}")
+            kwargs[k] = arr.astype(dt_list)
+
+        # Ignore null values, e.g. for unlabeled data
+        if all(el is None for el in v):
+            kwargs[k] = []
+    # Transpose to properly handle MultiIndex columns
+    kwargs["features"] = fset.T
     """Save feature DataFrame in .npz format.
 
     Can optionally store class labels/targets and other metadata. All other
@@ -433,27 +454,6 @@ def save_featureset(fset, path, **kwargs):
         preds -> predicted class labels
         pred_probs -> (n_sample, n_class) data frame of class probabilities
     """
-    # Transpose to properly handle MultiIndex columns
-    kwargs["features"] = fset.T
-
-    for k, v in kwargs.items():
-        if isinstance(v, pd.DataFrame):
-            arr = v.to_records()
-            dt_list = arr.dtype.descr
-            # Change type of indices from object to str
-            for i, (name, dt) in enumerate(dt_list):
-                if dt.endswith("O"):
-                    size = max(len(str(x)) for x in arr[name])
-                    dt_list[i] = (name, f"U{size}")
-            kwargs[k] = arr.astype(dt_list)
-
-        # Ignore null values, e.g. for unlabeled data
-        if all(el is None for el in v):
-            kwargs[k] = []
-
-    # Bypass savez to allow for `allow_pickle` keyword
-    # See also https://github.com/numpy/numpy/pull/27335
-    np.lib._npyio_impl._savez(path, [], kwargs, compress=True, allow_pickle=False)
 
 
 def load_featureset(path):
