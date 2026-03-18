@@ -76,7 +76,7 @@ def download_asas_training(data_dir):
         archive=archive_path,
         header=header_path,
     )
-    joblib.dump(data, cache_path, compress=3)
+    joblib.dump(data, cache_path, compress="3")
     return data
 
 
@@ -113,10 +113,4 @@ def fetch_asas_training(data_dir=None):
     if data_dir is None:
         data_dir = os.path.join(dsutil.DATA_PATH, "datasets/asas_training")
     cache_path = os.path.join(data_dir, CACHE_NAME)
-
-    try:
-        data = joblib.load(cache_path)
-        logger.warning("Loaded data from cached archive.")
-    except (OSError, ValueError):  # missing or incompatible cache
-        data = download_asas_training(data_dir)
     return data
